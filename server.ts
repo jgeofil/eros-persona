@@ -173,9 +173,13 @@ function cleanCharacterSummary(character: any, targetStep: number, targetFieldNa
     clean.backstoryChapters = character.backstoryChapters;
   }
 
-  // Step 7
-  if (targetStep >= 7 && !targetFieldName?.startsWith('moodboard') && character.moodboard?.length) {
-    clean.moodboard = character.moodboard;
+  // Step 7: Always include existing moodboard items so AI avoids repeating colors, textures, scents, or labels
+  if (targetStep >= 7 && character.moodboard?.length) {
+    clean.existingMoodboardItems = character.moodboard.map((m: any) => ({
+      type: m.type,
+      label: m.label,
+      value: typeof m.value === 'string' && m.value.startsWith('data:') ? '[Generated Visual Asset]' : m.value,
+    }));
   }
 
   // Step 8
@@ -186,9 +190,157 @@ function cleanCharacterSummary(character: any, targetStep: number, targetFieldNa
   return clean;
 }
 
+const PALETTE_THEMES = [
+  { bg1: '#1a0b1c', bg2: '#4a153b', accent1: '#f43f5e', accent2: '#fbbf24', glow: '#e11d48', name: 'Crimson Velvet & Gold' },
+  { bg1: '#09191f', bg2: '#133b47', accent1: '#2dd4bf', accent2: '#f59e0b', glow: '#0d9488', name: 'Midnight Emerald & Amber' },
+  { bg1: '#170f2e', bg2: '#311b61', accent1: '#c084fc', accent2: '#fb7185', glow: '#9333ea', name: 'Nocturnal Violet & Rose' },
+  { bg1: '#1f1209', bg2: '#452411', accent1: '#fb923c', accent2: '#fde047', glow: '#ea580c', name: 'Burnished Copper & Bourbon' },
+  { bg1: '#0c1324', bg2: '#1e294a', accent1: '#38bdf8', accent2: '#e879f9', glow: '#0284c7', name: 'Electric Sapphire & Neon' },
+  { bg1: '#210b12', bg2: '#541628', accent1: '#fda4af', accent2: '#d8b4fe', glow: '#be123c', name: 'Burgundy Silk & Orchid' },
+];
+
+function createArtisticSvgDataUrl(
+  titleText: string,
+  character: any,
+  mode: 'avatar' | 'moodboard' = 'avatar'
+): string {
+  const seedStr = `${titleText || ''}_${character?.name || ''}_${Date.now()}_${Math.random()}`;
+  let hash = 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    hash = (hash << 5) - hash + seedStr.charCodeAt(i);
+    hash |= 0;
+  }
+  const absHash = Math.abs(hash);
+  const theme = PALETTE_THEMES[absHash % PALETTE_THEMES.length];
+  const safeTitle = (titleText || character?.name || 'Visual Study')
+    .replace(/[<>&"']/g, '')
+    .slice(0, 38);
+  const safeSub = (character?.title || character?.styleAesthetic || theme.name)
+    .replace(/[<>&"']/g, '')
+    .slice(0, 44);
+
+  if (mode === 'avatar') {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+      <defs>
+        <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${theme.bg1}" />
+          <stop offset="100%" stop-color="${theme.bg2}" />
+        </linearGradient>
+        <radialGradient id="halo" cx="50%" cy="38%" r="48%">
+          <stop offset="0%" stop-color="${theme.glow}" stop-opacity="0.55" />
+          <stop offset="100%" stop-color="${theme.bg1}" stop-opacity="0" />
+        </radialGradient>
+        <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="${theme.accent1}" />
+          <stop offset="100%" stop-color="${theme.accent2}" />
+        </linearGradient>
+      </defs>
+      <rect width="512" height="512" fill="url(#bg)" />
+      <circle cx="256" cy="200" r="220" fill="url(#halo)" />
+      <circle cx="${120 + (absHash % 270)}" cy="${90 + (absHash % 140)}" r="90" fill="${theme.accent2}" opacity="0.12" />
+      <path d="M96,512 C96,365 162,310 256,310 C350,310 416,365 416,512 Z" fill="${theme.bg1}" stroke="url(#rim)" stroke-width="3" opacity="0.92" />
+      <circle cx="256" cy="196" r="76" fill="${theme.bg1}" stroke="url(#rim)" stroke-width="3.5" />
+      <path d="M210,188 Q230,176 244,188" fill="none" stroke="${theme.accent1}" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+      <path d="M268,188 Q282,176 302,188" fill="none" stroke="${theme.accent1}" stroke-width="3" stroke-linecap="round" opacity="0.8" />
+      <rect x="28" y="420" width="456" height="64" rx="14" fill="#020617" fill-opacity="0.72" stroke="${theme.accent1}" stroke-opacity="0.4" />
+      <text x="256" y="447" text-anchor="middle" fill="#f8fafc" font-family="sans-serif" font-weight="bold" font-size="18" letter-spacing="1">${safeTitle.toUpperCase()}</text>
+      <text x="256" y="469" text-anchor="middle" fill="${theme.accent1}" font-family="sans-serif" font-size="12" letter-spacing="1.5">${safeSub}</text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+  }
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
+    <defs>
+      <linearGradient id="mbg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${theme.bg1}" />
+        <stop offset="55%" stop-color="${theme.bg2}" />
+        <stop offset="100%" stop-color="#090d16" />
+      </linearGradient>
+      <radialGradient id="mglow" cx="65%" cy="35%" r="55%">
+        <stop offset="0%" stop-color="${theme.glow}" stop-opacity="0.6" />
+        <stop offset="100%" stop-color="${theme.bg1}" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="macc" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="${theme.accent1}" />
+        <stop offset="100%" stop-color="${theme.accent2}" />
+      </linearGradient>
+    </defs>
+    <rect width="640" height="480" fill="url(#mbg)" />
+    <circle cx="${200 + (absHash % 240)}" cy="${140 + (absHash % 140)}" r="210" fill="url(#mglow)" />
+    <circle cx="${140 + ((absHash >> 3) % 360)}" cy="${110 + ((absHash >> 4) % 220)}" r="${60 + (absHash % 70)}" fill="none" stroke="url(#macc)" stroke-width="2" opacity="0.45" />
+    <path d="M 0,${320 - (absHash % 60)} Q 220,${210 + (absHash % 90)} 420,${300 - (absHash % 50)} T 640,${260 + (absHash % 60)} L 640,480 L 0,480 Z" fill="#020617" fill-opacity="0.55" />
+    <line x1="48" y1="378" x2="220" y2="378" stroke="url(#macc)" stroke-width="3" stroke-linecap="round" />
+    <text x="48" y="412" fill="#f8fafc" font-family="serif" font-style="italic" font-weight="bold" font-size="24">${safeTitle}</text>
+    <text x="48" y="438" fill="${theme.accent2}" font-family="monospace" font-size="13" letter-spacing="2">${safeSub.toUpperCase()}</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
+
+async function generateVisualAsset(
+  ai: GoogleGenAI | null,
+  promptText: string,
+  character: any,
+  mode: 'avatar' | 'moodboard' = 'avatar'
+): Promise<string> {
+  if (ai) {
+    try {
+      const charDesc = [
+        character?.gender ? `Gender: ${character.gender}` : '',
+        character?.age ? `Age: ${character.age}` : '',
+        character?.physicalDescription || '',
+        character?.styleAesthetic ? `Aesthetic: ${character.styleAesthetic}` : '',
+      ]
+        .filter(Boolean)
+        .join('. ');
+
+      const fullPrompt =
+        mode === 'avatar'
+          ? `High-contrast cinematic character portrait photography, dramatic lighting, expressive eyes, moody atmospheric shadows. ${promptText || ''} ${charDesc}`.trim()
+          : `Evocative, atmospheric sensory still-life photography for a character moodboard. Rich lighting, tactile textures, cinematic color grading. Subject: ${promptText || 'Dark luxury aesthetic'}. ${charDesc}`.trim();
+
+      const imgRes = await ai.models.generateContent({
+        model: 'gemini-3.1-flash-lite-image',
+        contents: {
+          parts: [{ text: fullPrompt }],
+        },
+        config: {
+          imageConfig: {
+            aspectRatio: mode === 'avatar' ? '1:1' : '4:3',
+          },
+        },
+      });
+
+      for (const part of imgRes.candidates?.[0]?.content?.parts ?? []) {
+        if (part.inlineData?.data) {
+          const mime = part.inlineData.mimeType ?? 'image/png';
+          return `data:${mime};base64,${part.inlineData.data}`;
+        }
+      }
+    } catch (err: any) {
+      console.log('Image model unavailable or requires billing key, using bespoke SVG generator:', err?.message);
+    }
+  }
+
+  return createArtisticSvgDataUrl(promptText || character?.name || 'Visual Anchor', character, mode);
+}
+
 // Health check endpoint
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
+});
+
+// Dedicated Image Generation Endpoint (Avatar & Moodboard)
+app.post("/api/gemini/generate-image", async (req, res) => {
+  try {
+    const ai = getGeminiClient();
+    const { prompt, character, mode = 'avatar' } = req.body || {};
+    const imageUrl = await generateVisualAsset(ai, prompt || '', character, mode);
+    return res.json({ imageUrl });
+  } catch (err: any) {
+    console.log("Fallback image generation used:", err?.message);
+    const fallbackUrl = createArtisticSvgDataUrl(req.body?.prompt || 'Portrait', req.body?.character, req.body?.mode || 'avatar');
+    return res.json({ imageUrl: fallbackUrl });
+  }
 });
 
 // AI Co-Architect Endpoint
@@ -203,6 +355,16 @@ app.post("/api/gemini/assist", async (req, res) => {
 
     const { task, character, prompt, fieldName, fieldLabel, context, step } = req.body;
 
+    // Intercept image URL generation requests so we NEVER return Unsplash links
+    if (
+      task === "suggest-field" &&
+      (fieldName === "avatarUrl" || (fieldName === "moodboardValue" && String(context || "").includes("'image'")))
+    ) {
+      const mode = fieldName === "avatarUrl" ? "avatar" : "moodboard";
+      const generatedDataUrl = await generateVisualAsset(ai, prompt || context || "", character, mode);
+      return res.json({ result: generatedDataUrl });
+    }
+
     const charName = (character?.name && character.name !== 'New Character' && character.name.trim() !== '' && fieldName !== 'name') ? character.name : 'the character';
     const charGender = (character?.gender && character.gender !== 'Unspecified' && character.gender.trim() !== '') ? character.gender : 'Unspecified';
     const charPronouns = (character?.pronouns && character.pronouns.trim() !== '') ? character.pronouns : 'they/them';
@@ -215,7 +377,8 @@ Provide vivid, deeply psychological, uninhibited creative output without generic
 
 CRITICAL VOCABULARY AND THEMATIC RESTRICTION:
 - Absolutely NEVER use the words "architect", "architecture", or "architectural" in your generated suggestions or descriptions.
-- The character's profession or identity must NOT be an architect, designer of buildings, or related to architecture unless the user explicitly requested that specific job.`;
+- The character's profession or identity must NOT be an architect, designer of buildings, or related to architecture unless the user explicitly requested that specific job.
+- NEVER output unsplash.com URLs.`;
 
     let userPrompt = "";
 
@@ -291,9 +454,10 @@ Return a raw JSON object ONLY with these fields:
   "oscillationTriggers": [
     {
       "id": "ot_1",
-      "category": "Relational Proximity" | "Status & Visibility" | "Physiological State" | "Meaning Shift" | "Autonomy & Control" | "Internal Thresholds",
+      "category": "Relational Proximity" | "Status & Visibility" | "Physiological State" | "Meaning Shift" | "Autonomy & Control" | "Internal Threshold",
       "triggerDescription": "string",
-      "switchBehavior": "string"
+      "switchBehavior": "string",
+      "polarity": "defended" | "open"
     }
   ],
   "layer5Rules": {
@@ -321,23 +485,23 @@ Return a raw JSON object ONLY with these fields:
 
 Character context: ${JSON.stringify(cleanCharacterSummary(character, 8), null, 2)}`;
     } else if (task === "generate-15-dimensions") {
-      userPrompt = `Given the character summary below, generate a 15-dimension sexuality profile. Return JSON with key 'dimensions' which is an object mapping each of these 15 keys to a concise 1-2 sentence description and an integer rating from 1 to 10:
+      userPrompt = `Given the character summary below, generate a 15-dimension sexuality profile. Return JSON with key 'dimensions' which is an object mapping each of these 15 keys to a concise 1-2 sentence description and an integer score from 0 to 10 (where 0 = low/left extreme Trait A and 10 = high/right extreme Trait B):
 Keys:
-1. coreMotivationalSignature
-2. affectiveDesirePatterns
-3. eroticIncentiveLandscape
-4. approachAvoidanceBalance
-5. pleasureSeekingTendencies
-6. intimacyAttachmentPull
-7. noveltyVarietyDrive
-8. controlSurrenderThemes
-9. sensitivityToRejection
-10. shameInhibitionSignals
-11. stressRegulationLinks
-12. fantasyImageryRole
-13. contextualTriggersBarriers
-14. relationalNeedsBoundaries
-15. valuesMeaningAlignment
+1. coreMotivationalSignature (0 = Pure Relational Comfort, 10 = Sovereignty & Tension Regulation)
+2. affectiveDesirePatterns (0 = Spontaneous & Lighthearted, 10 = Urgent, Charged & Pressure-Driven)
+3. eroticIncentiveLandscape (0 = Simple Physical Release, 10 = Complex Psychological & Power Stakes)
+4. approachAvoidanceBalance (0 = Guarded Retreat / Avoidance, 10 = Relentless Pursuit / Immersion)
+5. pleasureSeekingTendencies (0 = Restrained & Utilitarian, 10 = Hedonic & Sensory Maximalist)
+6. intimacyAttachmentPull (0 = Strictly Detached / Self-Contained, 10 = Deeply Fused / Possessive Craving)
+7. noveltyVarietyDrive (0 = Predictable Ritual & Familiarity, 10 = High Novelty, Edge & Transgression)
+8. controlSurrenderThemes (0 = Complete Yielding / Surrender, 10 = Absolute Command / Dominance)
+9. sensitivityToRejection (0 = Impervious / Unbothered, 10 = Hyper-Vigilant / Defensive Shutdown)
+10. shameInhibitionSignals (0 = Uninhibited / Zero Shame, 10 = Heavily Conflicted / Taboo-Charged)
+11. stressRegulationLinks (0 = Stress Suppresses Desire, 10 = Stress Ignites Compensatory Hunger)
+12. fantasyImageryRole (0 = Present-Moment / Literal, 10 = Elaborate Internal Fantasy & Scenarios)
+13. contextualTriggersBarriers (0 = Context-Independent Arousal, 10 = Requires Specific Atmosphere & Privacy)
+14. relationalNeedsBoundaries (0 = Fluid / Permeable Boundaries, 10 = Ironclad Rules & Compartmentalization)
+15. valuesMeaningAlignment (0 = Compartmentalized / Split from Values, 10 = Fully Integrated Core Identity)
 
 Character context: ${JSON.stringify(cleanCharacterSummary(character, 4), null, 2)}`;
     } else if (task === "deepen-contradictions") {
@@ -356,16 +520,26 @@ Character context: ${JSON.stringify(cleanCharacterSummary(character, 6), null, 2
 - Sexual style, pacing, and shutdown/exit triggers
 - Speech patterns & mannerisms
 - Oscillation triggers (if applicable) & IF-THEN switch rules
+- Pivotal backstory memories and recurring psychological motif tags
 - Roleplay directives that preserve psychological tension
 Character context: ${JSON.stringify(cleanCharacterSummary(character, 9), null, 2)}`;
     } else if (task === "suggest-moodboard") {
-      userPrompt = `Suggest 5 evocative sensory mood board items for Step 7.
-Return a raw JSON array ONLY with objects having:
-{
-  "type": "image" | "color" | "texture" | "quote" | "scent",
-  "value": "string (URL for image, hex code for color, or text description)",
-  "label": "string"
-}
+      const existingItems = character?.moodboard || [];
+      userPrompt = `Suggest 4 evocative, non-repetitive sensory mood board items for Step 7 (one 'color', one 'texture', one 'scent', and one 'quote').
+Return a raw JSON array ONLY (no markdown fences, no commentary) with objects having:
+[
+  {
+    "type": "color" | "texture" | "quote" | "scent",
+    "value": "string (a vibrant/distinct 6-digit hex code like #7f1d1d or #d97706 for color, or rich sensory description for texture/scent/quote)",
+    "label": "string (concise evocative title)"
+  }
+]
+
+CRITICAL ANTI-REPETITION RULES:
+- Existing moodboard items to AVOID repeating: ${JSON.stringify(existingItems.map((m: any) => ({ type: m.type, label: m.label, value: m.type === 'image' ? '[image]' : m.value })))}
+- Do NOT repeat any color shade (especially do NOT use slate/dark grey like #1e293b, #292d3b, #2d323f), scent note, texture material, or quote theme already in the list above!
+- Never use unsplash.com URLs.
+
 Character context: ${JSON.stringify(cleanCharacterSummary(character, 7), null, 2)}`;
     } else if (task === "suggest-field") {
       const targetStep = getFieldStep(fieldName, step);
@@ -377,12 +551,21 @@ Character context: ${JSON.stringify(cleanCharacterSummary(character, 7), null, 2
         ? JSON.stringify(charSummary, null, 2)
         : "(No prior attributes defined yet; starting fresh character concept)";
 
+      const moodboardAntiRepetition =
+        fieldName === 'moodboardLabel' || fieldName === 'moodboardValue'
+          ? `\nCRITICAL MOODBOARD DIVERSITY RULE:
+- Look closely at "existingMoodboardItems" in the context above.
+- You MUST propose something COMPLETELY DIFFERENT from all existing moodboard items.
+- If suggesting a Color Swatch hex code, NEVER repeat slate/grey (#1e293b, #292d3b, #2d323f) or any existing color—pick a contrasting emotional tone (e.g., deep crimson #881337, burnished gold #b45309, midnight emerald #064e3b, electric plum #581c87, warm copper #9a3412, bruised orchid #701a75).
+- If suggesting a Texture or Scent, avoid repeating materials or notes (like vinyl, leather, or mint) if they already appear in existingMoodboardItems.`
+          : '';
+
       userPrompt = `You are a master creative writing consultant providing a tailored suggestion for a specific character profile field: "${targetLabel}".
 
 Target Character Context (established in preceding steps only):
 ${contextText}
 ${context ? `Field context/category: ${context}\n` : ""}
-${prompt ? `Specific direction: ${prompt}\n` : ""}
+${prompt ? `Specific direction: ${prompt}\n` : ""}${moodboardAntiRepetition}
 
 Task:
 Propose a single, compelling, psychologically vivid, uninhibited suggestion specifically for this field: "${targetLabel}".
@@ -399,7 +582,7 @@ Strict Output Rules:
 - Do NOT wrap the output in quotes.
 - Do NOT include labels, field names, or prefixes like "Suggestion:" or "Here is...".
 - Do NOT use markdown fences, headers, or conversational preamble.
-- For short text fields (Name, Nickname, Scent, Aesthetic, Tag, Trigger, Rule, Backstory Title), return a concise phrase or single line.
+- For short text fields (Name, Nickname, Scent, Aesthetic, Tag, Trigger, Rule, Backstory Title, Color Hex), return a concise phrase or single line.
 - For multi-line text areas (Descriptions, Wounds, Persona, Shadow, Dynamics, Backstory Narrative), return 1 to 3 evocative sentences.`;
     } else {
       userPrompt = prompt || `Analyze and enhance this character profile: ${JSON.stringify(character)}`;
@@ -412,22 +595,20 @@ Strict Output Rules:
         contents: userPrompt,
         config: {
           systemInstruction,
-          temperature: 0.8,
         },
       });
     } catch (primaryErr: any) {
-      console.warn("Primary model error, falling back to gemini-3.1-flash-lite:", primaryErr?.message);
+      console.log("Primary model fallback to gemini-3.1-flash-lite:", primaryErr?.message);
       try {
         response = await ai.models.generateContent({
           model: "gemini-3.1-flash-lite",
           contents: userPrompt,
           config: {
             systemInstruction,
-            temperature: 0.8,
           },
         });
       } catch (fallbackErr: any) {
-        console.warn("Both models exhausted or errored, using smart fallback:", fallbackErr?.message);
+        console.log("Using smart local fallback:", fallbackErr?.message);
         const fallbackText = getSmartFallback(task, fieldName, character);
         if (fallbackText) {
           return res.json({ result: fallbackText });
@@ -439,7 +620,7 @@ Strict Output Rules:
     const text = response.text || "";
     return res.json({ result: text });
   } catch (error: any) {
-    console.error("Gemini assist error:", error);
+    console.log("Assist fallback handler triggered:", error?.message);
     // If suggest-field task, return graceful fallback rather than 500
     if (req.body?.task === 'suggest-field') {
       const fallbackText = getSmartFallback('suggest-field', req.body?.fieldName, req.body?.character);
@@ -524,6 +705,23 @@ function getSmartFallback(task?: string, fieldName?: string, character?: any): s
         return 'Cemented an ironclad need for sovereignty and self-reliance in all subsequent intimacies.';
       case 'backstoryTags':
         return 'Origin, Sovereignty, Armor, Vulnerability';
+      case 'moodboardLabel': {
+        const labels = [
+          'Crimson Velvet & Smoke',
+          'Burnished Copper & Rain',
+          'Nocturnal Orchid & Silk',
+          'Warm Mahogany & Bourbon',
+          'Electric Violet Tension',
+          'Gilded Shadow & Salt',
+        ];
+        const existingLabels = new Set((character?.moodboard || []).map((m: any) => m.label));
+        return labels.find((l) => !existingLabels.has(l)) || labels[Math.floor(Math.random() * labels.length)];
+      }
+      case 'moodboardValue': {
+        const colors = ['#7f1d1d', '#b45309', '#4c1d95', '#065f46', '#831843', '#1e3a8a'];
+        const existingVals = new Set((character?.moodboard || []).map((m: any) => m.value));
+        return colors.find((c) => !existingVals.has(c)) || colors[Math.floor(Math.random() * colors.length)];
+      }
       case 'relationshipTargetName':
         return '{{user}}';
       case 'relationshipTargetRole':
@@ -540,6 +738,40 @@ function getSmartFallback(task?: string, fieldName?: string, character?: any): s
         }
         return 'Vivid psychological tension balancing control against deep somatic desire.';
     }
+  }
+
+  if (task === 'suggest-moodboard') {
+    const existingVals = new Set((character?.moodboard || []).map((m: any) => m.value));
+    const colorPool = [
+      { label: 'Deep Bordeaux Velvet', value: '#6b1229' },
+      { label: 'Burnished Amber Glow', value: '#b45309' },
+      { label: 'Nocturnal Emerald', value: '#064e3b' },
+      { label: 'Bruised Plum Silk', value: '#581c87' },
+      { label: 'Smoked Copper', value: '#7c2d12' },
+    ];
+    const chosenColor = colorPool.find((c) => !existingVals.has(c.value)) || colorPool[0];
+    return JSON.stringify([
+      {
+        type: 'color',
+        label: chosenColor.label,
+        value: chosenColor.value,
+      },
+      {
+        type: 'texture',
+        label: 'Raw Silk Against Heated Skin',
+        value: 'Cool, whisper-thin mulberry silk catching against the sudden warmth of a tense jawline and collarbone.',
+      },
+      {
+        type: 'scent',
+        label: 'Charred Vetiver & Dark Fig',
+        value: 'Bitter bergamot and crushed black fig layered over dry vetiver smoke and rain-cooled stone.',
+      },
+      {
+        type: 'quote',
+        label: 'Unspoken Threshold',
+        value: 'Restraint is only convincing until the exact second someone refuses to look away.',
+      },
+    ]);
   }
 
   if (task === 'autofill-step-1') {

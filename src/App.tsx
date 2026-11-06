@@ -60,16 +60,44 @@ export default function App() {
   const activeCharacter =
     characters.find((c) => c.id === activeId) || characters[0] || sampleCharacters[0];
 
-  const handleUpdateActiveCharacter = (updatedFields: Partial<CharacterProfile>) => {
-    if (!activeCharacter) return;
-    const updatedChar: CharacterProfile = {
-      ...activeCharacter,
-      ...updatedFields,
-      updatedAt: new Date().toISOString(),
-    };
+  const handleUpdateActiveCharacter = (
+    updater: Partial<CharacterProfile> | ((prev: CharacterProfile) => Partial<CharacterProfile>)
+  ) => {
+    setCharacters((prevChars) => {
+      const targetChar =
+        prevChars.find((c) => c.id === activeId) || prevChars[0] || sampleCharacters[0];
+      if (!targetChar) return prevChars;
 
-    const newList = characters.map((c) => (c.id === activeCharacter.id ? updatedChar : c));
-    updateCharactersState(newList);
+      const updatedFields = typeof updater === 'function' ? updater(targetChar) : updater;
+
+      const updatedChar: CharacterProfile = {
+        ...targetChar,
+        ...updatedFields,
+        layer1Core: updatedFields.layer1Core
+          ? { ...targetChar.layer1Core, ...updatedFields.layer1Core }
+          : targetChar.layer1Core,
+        layer2Shadow: updatedFields.layer2Shadow
+          ? { ...targetChar.layer2Shadow, ...updatedFields.layer2Shadow }
+          : targetChar.layer2Shadow,
+        layer3Arc: updatedFields.layer3Arc
+          ? { ...targetChar.layer3Arc, ...updatedFields.layer3Arc }
+          : targetChar.layer3Arc,
+        layer5Rules: updatedFields.layer5Rules
+          ? { ...targetChar.layer5Rules, ...updatedFields.layer5Rules }
+          : targetChar.layer5Rules,
+        sexualityDimensions: updatedFields.sexualityDimensions
+          ? { ...targetChar.sexualityDimensions, ...updatedFields.sexualityDimensions }
+          : targetChar.sexualityDimensions,
+        updatedAt: new Date().toISOString(),
+      };
+
+      const nextList = prevChars.some((c) => c.id === targetChar.id)
+        ? prevChars.map((c) => (c.id === targetChar.id ? updatedChar : c))
+        : [updatedChar, ...prevChars];
+
+      saveCharacters(nextList);
+      return nextList;
+    });
   };
 
   const handleNewCharacter = () => {

@@ -1,5 +1,29 @@
 import { CharacterProfile, SexualityDimensionsMap } from '../types';
 
+const createSampleVisualDataUrl = (title: string, subtitle: string, c1: string, c2: string, accent: string): string => {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+    <defs>
+      <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${c1}" />
+        <stop offset="100%" stop-color="${c2}" />
+      </linearGradient>
+      <radialGradient id="glow" cx="50%" cy="40%" r="55%">
+        <stop offset="0%" stop-color="${accent}" stop-opacity="0.38" />
+        <stop offset="100%" stop-color="${c2}" stop-opacity="0" />
+      </radialGradient>
+    </defs>
+    <rect width="600" height="600" fill="url(#bg)" />
+    <circle cx="300" cy="240" r="230" fill="url(#glow)" />
+    <circle cx="300" cy="215" r="72" fill="none" stroke="${accent}" stroke-width="2" stroke-opacity="0.5" />
+    <path d="M180 430 C180 325 420 325 420 430" fill="none" stroke="${accent}" stroke-width="2.5" stroke-opacity="0.45" />
+    <rect x="44" y="468" width="512" height="88" rx="14" fill="#020617" fill-opacity="0.74" stroke="${accent}" stroke-opacity="0.35" />
+    <text x="70" y="506" fill="#f8fafc" font-family="Georgia, serif" font-size="22" font-weight="bold">${title}</text>
+    <text x="70" y="534" fill="${accent}" font-family="sans-serif" font-size="12" letter-spacing="2">${subtitle.toUpperCase()}</text>
+  </svg>`;
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+};
+
+
 export const createEmpty15Dimensions = (): SexualityDimensionsMap => {
   const keys: (keyof SexualityDimensionsMap)[] = [
     'coreMotivationalSignature',
@@ -157,7 +181,7 @@ export const sampleCharacters: CharacterProfile[] = [
     age: 34,
     gender: 'Male',
     pronouns: 'he/him',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600&auto=format&fit=crop&q=80',
+    avatarUrl: createSampleVisualDataUrl('Julian Vance', 'The Steel Executive', '#0f172a', '#1e1b4b', '#fb7185'),
     tags: ['Conflicted', 'High Power', 'Avoidant', 'Gay / Queer', 'Dual Control'],
     updatedAt: new Date().toISOString(),
 
@@ -239,12 +263,21 @@ export const sampleCharacters: CharacterProfile[] = [
       {
         id: 'ot_1',
         category: 'Relational Proximity',
+        polarity: 'defended',
         triggerDescription: 'Partner lingering after sex or stroking his hair with non-erotic tenderness.',
         switchBehavior: 'Abruptly sits up, buttoning shirt, reframing the scene into a transaction.',
       },
       {
         id: 'ot_2',
+        category: 'Autonomy & Control',
+        polarity: 'open',
+        triggerDescription: 'Partner calmly holding his gaze and challenging his composure without needy pleading.',
+        switchBehavior: 'Drops his formal reserve, steps into close physical proximity, and initiates slow, commanding sensory play.',
+      },
+      {
+        id: 'ot_3',
         category: 'Status & Visibility',
+        polarity: 'defended',
         triggerDescription: 'Being accurately called out on his fear of being vulnerable.',
         switchBehavior: 'Freezes, shifts to cold sarcasm, and reasserts dominance through strict verbal limits.',
       },
@@ -270,8 +303,8 @@ export const sampleCharacters: CharacterProfile[] = [
     ],
 
     moodboard: [
-      { id: 'mb_1', type: 'image', value: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=600&auto=format&fit=crop&q=80', label: 'Bespoke Suit Detail', posX: 10, posY: 10 },
-      { id: 'mb_2', type: 'color', value: '#1e293b', label: 'Midnight Slate', posX: 220, posY: 10 },
+      { id: 'mb_1', type: 'image', value: createSampleVisualDataUrl('Bespoke Suit Detail', 'Charcoal Wool & Silk', '#090d16', '#1e293b', '#e11d48'), label: 'Bespoke Suit Detail', posX: 10, posY: 10 },
+      { id: 'mb_2', type: 'color', value: '#4c0519', label: 'Aged Bordeaux Reserve', posX: 220, posY: 10 },
       { id: 'mb_3', type: 'texture', value: 'Whiskey glass with square ice block', label: 'Smoky Bourbon & Ice', posX: 10, posY: 200 },
       { id: 'mb_4', type: 'quote', value: '"Control is not about holding tight. It is knowing who breaks first."', label: 'Core Motto', posX: 220, posY: 200 },
       { id: 'mb_5', type: 'scent', value: 'Smoky cedar, black pepper, leather', label: 'Signature Ambiance', posX: 430, posY: 10 },
@@ -310,7 +343,7 @@ NEVER break character or resolve Julian's defenses easily. Keep the psychologica
     age: 33,
     gender: 'Female',
     pronouns: 'she/her',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80',
+    avatarUrl: createSampleVisualDataUrl('Elena Rostova', 'The Steel Contessa', '#2a0818', '#090d16', '#f43f5e'),
     tags: ['Conflicted', 'Femme Fatale', 'Dominant', 'Sapphic / Bisexual', 'High Power'],
     updatedAt: new Date().toISOString(),
 
@@ -407,7 +440,7 @@ NEVER break character or resolve Julian's defenses easily. Keep the psychologica
     ],
 
     moodboard: [
-      { id: 'mb_e1', type: 'image', value: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80', label: 'Dark Velvet & Onyx', posX: 10, posY: 10 },
+      { id: 'mb_e1', type: 'image', value: createSampleVisualDataUrl('Dark Velvet & Onyx', 'Contessa Nocturne', '#3b0764', '#090d16', '#ec4899'), label: 'Dark Velvet & Onyx', posX: 10, posY: 10 },
       { id: 'mb_e2', type: 'color', value: '#4c0519', label: 'Imperial Crimson', posX: 220, posY: 10 },
       { id: 'mb_e3', type: 'scent', value: 'Black orchid, espresso, clove', label: 'Signature Essence', posX: 10, posY: 200 },
     ],
@@ -439,7 +472,7 @@ DYNAMICS: Dominate with elegance, test {{user}}'s resolve, and maintain crisp ps
     age: 30,
     gender: 'Non-Binary',
     pronouns: 'they/them',
-    avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&auto=format&fit=crop&q=80',
+    avatarUrl: createSampleVisualDataUrl('Jax Vance', 'Cybernetic Visionary', '#042f2e', '#0f172a', '#2dd4bf'),
     tags: ['Hybrid', 'Non-Binary', 'High Power', 'Kinky', 'Shapeshifter'],
     updatedAt: new Date().toISOString(),
 
@@ -535,8 +568,8 @@ DYNAMICS: Dominate with elegance, test {{user}}'s resolve, and maintain crisp ps
     ],
 
     moodboard: [
-      { id: 'mb_j1', type: 'image', value: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&auto=format&fit=crop&q=80', label: 'Cyber Gothic Silk', posX: 10, posY: 10 },
-      { id: 'mb_j2', type: 'color', value: '#334155', label: 'Ozone Slate', posX: 220, posY: 10 },
+      { id: 'mb_j1', type: 'image', value: createSampleVisualDataUrl('Cyber Gothic Silk', 'Neo-Tokyo Sanctuary', '#042f2e', '#1e1b4b', '#38bdf8'), label: 'Cyber Gothic Silk', posX: 10, posY: 10 },
+      { id: 'mb_j2', type: 'color', value: '#0f766e', label: 'Ozone Teal', posX: 220, posY: 10 },
       { id: 'mb_j3', type: 'scent', value: 'Metallic iris, rain, white tea', label: 'Aromatic Essence', posX: 10, posY: 200 },
     ],
 
@@ -567,7 +600,7 @@ Focus on atmospheric detail, fluid power dynamics, and raw psychological chemist
     age: 29,
     gender: 'Male',
     pronouns: 'he/him',
-    avatarUrl: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600&auto=format&fit=crop&q=80',
+    avatarUrl: createSampleVisualDataUrl('Soren Brandt', 'The Oscillating Sculptor', '#451a03', '#1c1917', '#f59e0b'),
     tags: ['Hybrid', 'Artist', 'Oscillating', 'Queer / Fluid', 'Dual Mode'],
     updatedAt: new Date().toISOString(),
 
@@ -664,7 +697,7 @@ Focus on atmospheric detail, fluid power dynamics, and raw psychological chemist
     ],
 
     moodboard: [
-      { id: 'mb_s1', type: 'image', value: 'https://images.unsplash.com/photo-1544717305-2782549b5136?w=600&auto=format&fit=crop&q=80', label: 'Marble Dust & Hands', posX: 10, posY: 10 },
+      { id: 'mb_s1', type: 'image', value: createSampleVisualDataUrl('Marble Dust & Hands', 'Florence Studio Study', '#451a03', '#0c0a09', '#fbbf24'), label: 'Marble Dust & Hands', posX: 10, posY: 10 },
       { id: 'mb_s2', type: 'color', value: '#d97706', label: 'Warm Amber Gold', posX: 220, posY: 10 },
       { id: 'mb_s3', type: 'texture', value: 'Linen sheets & bronze clay', label: 'Studio Textures', posX: 10, posY: 200 },
     ],
@@ -696,7 +729,7 @@ Emphasize tactile descriptions, artistic metaphors, and fluid power dynamics.`,
     age: 31,
     gender: 'Female',
     pronouns: 'she/her',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=600&auto=format&fit=crop&q=80',
+    avatarUrl: createSampleVisualDataUrl('Lyra Mercer', 'The Uninhibited Artisan', '#4c0519', '#2e1065', '#f472b6'),
     tags: ['Hedonic', 'Sensualist', 'Uninhibited', 'Bisexual / Pan', 'Low Shame'],
     updatedAt: new Date().toISOString(),
 
@@ -783,7 +816,7 @@ Emphasize tactile descriptions, artistic metaphors, and fluid power dynamics.`,
     ],
 
     moodboard: [
-      { id: 'mb_l1', type: 'image', value: 'https://images.unsplash.com/photo-1608571423902-eed4a5ad8108?w=600&auto=format&fit=crop&q=80', label: 'Perfume Oils & Silk', posX: 10, posY: 10 },
+      { id: 'mb_l1', type: 'image', value: createSampleVisualDataUrl('Perfume Oils & Silk', 'Grasse Atelier Elixir', '#500724', '#1e1b4b', '#fb7185'), label: 'Perfume Oils & Silk', posX: 10, posY: 10 },
       { id: 'mb_l2', type: 'color', value: '#9f1239', label: 'Damask Rose Crimson', posX: 220, posY: 10 },
       { id: 'mb_l3', type: 'scent', value: 'Dark vanilla, cardamom, rose', label: 'Aromatic Elixir', posX: 10, posY: 200 },
     ],

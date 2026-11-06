@@ -248,15 +248,16 @@ export function filterCharacterForStep(
       period: ch.period,
       content: ch.content,
       impact: ch.emotionalImpact,
+      tags: ch.tags,
     }));
   }
 
-  // Step 7: Moodboard
-  if (targetStep >= 7 && !targetFieldName?.startsWith('moodboard') && character.moodboard && character.moodboard.length > 0) {
+  // Step 7: Moodboard (Include existing moodboard items even when suggesting new moodboard fields so AI avoids repeating them)
+  if (targetStep >= 7 && character.moodboard && character.moodboard.length > 0) {
     clean.moodboard = character.moodboard.map((m) => ({
       type: m.type,
       label: m.label,
-      value: m.value,
+      value: m.type === 'image' && m.value.startsWith('data:') ? '[Generated Visual Asset]' : m.value,
     }));
   }
 

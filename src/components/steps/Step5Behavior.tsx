@@ -1,12 +1,57 @@
 import React, { useState } from 'react';
 import { CharacterProfile, OscillationTrigger } from '../../types';
-import { ShieldAlert, RefreshCw, Plus, Trash2, AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
+import { ShieldAlert, RefreshCw, Trash2, AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
 import { GenerateSuggestionButton } from '../common/GenerateSuggestionButton';
 import { filterCharacterForStep } from '../../utils/aiContextFilter';
 
 interface Step5Props {
   character: CharacterProfile;
-  onChange: (updated: Partial<CharacterProfile>) => void;
+  onChange: (updated: Partial<CharacterProfile> | ((prev: CharacterProfile) => Partial<CharacterProfile>)) => void;
+}
+
+export function inferTriggerPolarity(ot: OscillationTrigger): 'defended' | 'open' {
+  if (ot.polarity === 'open' || ot.polarity === 'defended') {
+    return ot.polarity;
+  }
+  const text = `${ot.switchBehavior} ${ot.triggerDescription}`.toLowerCase();
+  const openSignals = [
+    'feels pride',
+    'instead of shame',
+    'energized',
+    'repeat experimenting',
+    'obsesses',
+    'feels submissive',
+    'drops guard',
+    'melts',
+    'softens',
+    'opens up',
+    'surrenders',
+    'yields',
+    'relaxes',
+    'warmth',
+    'eager',
+    'trust',
+    'indulges',
+  ];
+  const defendedSignals = [
+    'abruptly',
+    'cold',
+    'freezes',
+    'sarcasm',
+    'retreat',
+    'buttoning',
+    'transaction',
+    'distant',
+    'shut',
+    'deflect',
+    'leaves',
+    'walls up',
+  ];
+
+  const hasOpen = openSignals.some((w) => text.includes(w));
+  const hasDefended = defendedSignals.some((w) => text.includes(w));
+  if (hasOpen && !hasDefended) return 'open';
+  return 'defended';
 }
 
 export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => {
@@ -17,6 +62,7 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
 
   // Oscillation trigger form
   const [otCategory, setOtCategory] = useState<OscillationTrigger['category']>('Relational Proximity');
+  const [otPolarity, setOtPolarity] = useState<'defended' | 'open'>('defended');
   const [otDesc, setOtDesc] = useState('');
   const [otSwitch, setOtSwitch] = useState('');
 
@@ -36,19 +82,19 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
       if (data.result) {
         const jsonText = data.result.replace(/```json/g, '').replace(/```/g, '').trim();
         const parsed = JSON.parse(jsonText);
-        onChange({
-          openModeDescription: parsed.openModeDescription || character.openModeDescription,
-          defendedModeDescription: parsed.defendedModeDescription || character.defendedModeDescription,
-          highYieldContradictions: parsed.highYieldContradictions || character.highYieldContradictions,
-          oscillationTriggers: parsed.oscillationTriggers || character.oscillationTriggers,
-          layer5Rules: parsed.layer5Rules ? { ...character.layer5Rules, ...parsed.layer5Rules } : character.layer5Rules,
-        });
+        onChange((prev) => ({
+          openModeDescription: parsed.openModeDescription || prev.openModeDescription,
+          defendedModeDescription: parsed.defendedModeDescription || prev.defendedModeDescription,
+          highYieldContradictions: parsed.highYieldContradictions || prev.highYieldContradictions,
+          oscillationTriggers: parsed.oscillationTriggers || prev.oscillationTriggers,
+          layer5Rules: parsed.layer5Rules ? { ...prev.layer5Rules, ...parsed.layer5Rules } : prev.layer5Rules,
+        }));
         setAiMessage('Applied AI Contradictions & Mode Switches to profile!');
         setTimeout(() => setAiMessage(null), 4000);
       }
     } catch (err) {
       console.error('Failed to generate behaviors:', err);
-      setAiMessage('Failed to generate AI suggestion. Check API key.');
+      setAiMessage('Failed to generate AI suggestion.');
       setTimeout(() => setAiMessage(null), 4000);
     } finally {
       setLoadingAI(false);
@@ -57,34 +103,43 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
 
   const addContradiction = () => {
     if (!newContradiction.trim()) return;
-    onChange({
-      highYieldContradictions: [...character.highYieldContradictions, newContradiction.trim()],
-    });
+    const text = newContradiction.trim();
+    onChange((prev) => ({
+      highYieldContradictions: [...prev.highYieldContradictions, text],
+    }));
     setNewContradiction('');
   };
 
   const removeContradiction = (index: number) => {
-    const updated = character.highYieldContradictions.filter((_, i) => i !== index);
-    onChange({ highYieldContradictions: updated });
+    onChange((prev) => ({
+      highYieldContradictions: prev.highYieldContradictions.filter((_, i) => i !== index),
+    }));
   };
 
   const addNonNegotiable = () => {
     if (!newNonNegotiable.trim()) return;
-    const currentRules = character.layer5Rules.nonNegotiableRules || [];
-    onChange({
-      layer5Rules: {
-        ...character.layer5Rules,
-        nonNegotiableRules: [...currentRules, newNonNegotiable.trim()],
-      },
+    const text = newNonNegotiable.trim();
+    onChange((prev) => {
+      const currentRules = prev.layer5Rules.nonNegotiableRules || [];
+      return {
+        layer5Rules: {
+          ...prev.layer5Rules,
+          nonNegotiableRules: [...currentRules, text],
+        },
+      };
     });
     setNewNonNegotiable('');
   };
 
   const removeNonNegotiable = (index: number) => {
-    const currentRules = character.layer5Rules.nonNegotiableRules || [];
-    const updated = currentRules.filter((_, i) => i !== index);
-    onChange({
-      layer5Rules: { ...character.layer5Rules, nonNegotiableRules: updated },
+    onChange((prev) => {
+      const currentRules = prev.layer5Rules.nonNegotiableRules || [];
+      return {
+        layer5Rules: {
+          ...prev.layer5Rules,
+          nonNegotiableRules: currentRules.filter((_, i) => i !== index),
+        },
+      };
     });
   };
 
@@ -95,17 +150,32 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
       category: otCategory,
       triggerDescription: otDesc.trim(),
       switchBehavior: otSwitch.trim(),
+      polarity: otPolarity,
     };
-    onChange({
-      oscillationTriggers: [...character.oscillationTriggers, newTrig],
-    });
+    onChange((prev) => ({
+      oscillationTriggers: [...prev.oscillationTriggers, newTrig],
+    }));
     setOtDesc('');
     setOtSwitch('');
   };
 
+  const toggleTriggerPolarity = (id: string) => {
+    onChange((prev) => ({
+      oscillationTriggers: prev.oscillationTriggers.map((t) => {
+        if (t.id !== id) return t;
+        const currentPol = inferTriggerPolarity(t);
+        return {
+          ...t,
+          polarity: currentPol === 'open' ? 'defended' : 'open',
+        };
+      }),
+    }));
+  };
+
   const removeOscillationTrigger = (id: string) => {
-    const updated = character.oscillationTriggers.filter((t) => t.id !== id);
-    onChange({ oscillationTriggers: updated });
+    onChange((prev) => ({
+      oscillationTriggers: prev.oscillationTriggers.filter((t) => t.id !== id),
+    }));
   };
 
   return (
@@ -202,7 +272,7 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
+            <div className="flex items-center justify-between gap-1 mb-1.5">
               <label className="text-xs font-semibold text-emerald-400">Open / Exploratory Mode Description</label>
               <GenerateSuggestionButton
                 fieldName="openModeDescription"
@@ -214,16 +284,16 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
               />
             </div>
             <textarea
-              rows={3}
+              rows={4}
               value={character.openModeDescription}
               onChange={(e) => onChange({ openModeDescription: e.target.value })}
               placeholder="How they behave when relaxed, hungry, sensory-driven, or open..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              className="w-full min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
+            <div className="flex items-center justify-between gap-1 mb-1.5">
               <label className="text-xs font-semibold text-rose-400">Defended / Controlled Mode Description</label>
               <GenerateSuggestionButton
                 fieldName="defendedModeDescription"
@@ -235,21 +305,49 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
               />
             </div>
             <textarea
-              rows={3}
+              rows={4}
               value={character.defendedModeDescription}
               onChange={(e) => onChange({ defendedModeDescription: e.target.value })}
               placeholder="How they behave when triggered, cold, clipped, buttoned up, or distant..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              className="w-full min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500/50"
             />
           </div>
         </div>
 
         {/* Add Oscillation Trigger */}
         <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-          <h4 className="text-xs font-bold text-slate-300">Add Mode Switch Trigger (IF-THEN)</h4>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-bold text-slate-300">Add Mode Switch Trigger (IF-THEN)</h4>
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-slate-400">Switch Direction:</span>
+              <button
+                type="button"
+                onClick={() => setOtPolarity('defended')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                  otPolarity === 'defended'
+                    ? 'bg-rose-950/80 text-rose-300 border-rose-500/60'
+                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                }`}
+              >
+                Defended / Negative (Red)
+              </button>
+              <button
+                type="button"
+                onClick={() => setOtPolarity('open')}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                  otPolarity === 'open'
+                    ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/60'
+                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                }`}
+              >
+                Open / Positive (Green)
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="text-[11px] text-slate-400 block mb-1">Trigger Category</label>
+              <label className="text-[11px] text-slate-400 block mb-1.5">Trigger Category</label>
               <select
                 value={otCategory}
                 onChange={(e) => setOtCategory(e.target.value as OscillationTrigger['category'])}
@@ -273,8 +371,7 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                   currentValue={otDesc}
                   character={character}
                   step={5}
-                  context={`Oscillation Trigger Event for category: ${otCategory}`}
-                  compact
+                  context={`Oscillation Trigger Event (${otPolarity === 'open' ? 'Open/Positive shift' : 'Defended/Guarded shift'}) for category: ${otCategory}`}
                   onApply={(val) => setOtDesc(val)}
                 />
               </div>
@@ -296,8 +393,7 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                   currentValue={otSwitch}
                   character={character}
                   step={5}
-                  context={`Oscillation Switch Response for category: ${otCategory}, IF: ${otDesc || 'triggered'}`}
-                  compact
+                  context={`Oscillation Switch Response (${otPolarity === 'open' ? 'Positive/Open/Exploratory response' : 'Defended/Shutdown/Guarded response'}) for category: ${otCategory}, IF: ${otDesc || 'triggered'}`}
                   onApply={(val) => setOtSwitch(val)}
                 />
               </div>
@@ -306,12 +402,16 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                   type="text"
                   value={otSwitch}
                   onChange={(e) => setOtSwitch(e.target.value)}
-                  placeholder="e.g. Abruptly tense up, retreat to private space, or deflect..."
+                  placeholder={
+                    otPolarity === 'open'
+                      ? 'e.g. Drops guard, feels energized, or leans into deeper exploration...'
+                      : 'e.g. Abruptly tense up, retreat to private space, or deflect...'
+                  }
                   className="flex-1 bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-lg px-3 py-2"
                 />
                 <button
                   onClick={addOscillationTrigger}
-                  className="px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold cursor-pointer"
+                  className="px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
                   Add Trigger
                 </button>
@@ -322,24 +422,50 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
 
         {/* Existing Triggers Table */}
         <div className="space-y-2">
-          {character.oscillationTriggers.map((ot) => (
-            <div key={ot.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-start justify-between gap-3 text-xs">
-              <div>
-                <span className="text-[10px] font-bold text-purple-300 uppercase bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/30 mr-2">
-                  {ot.category}
-                </span>
-                <span className="text-slate-300">
-                  <strong>IF:</strong> {ot.triggerDescription}
-                </span>
-                <span className="text-rose-400 block mt-1">
-                  <strong>THEN:</strong> {ot.switchBehavior}
-                </span>
+          {character.oscillationTriggers.map((ot) => {
+            const polarity = inferTriggerPolarity(ot);
+            const isOpen = polarity === 'open';
+            return (
+              <div
+                key={ot.id}
+                className={`p-3 rounded-xl bg-slate-950 border flex items-start justify-between gap-3 text-xs ${
+                  isOpen ? 'border-emerald-500/25' : 'border-rose-500/25'
+                }`}
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-bold text-purple-300 uppercase bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/30">
+                      {ot.category}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleTriggerPolarity(ot.id)}
+                      title="Click to toggle between Open/Positive (green) and Defended/Negative (red)"
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border cursor-pointer transition-colors ${
+                        isOpen
+                          ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20'
+                          : 'text-rose-300 bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20'
+                      }`}
+                    >
+                      {isOpen ? '→ OPEN / POSITIVE' : '→ DEFENDED / GUARDED'}
+                    </button>
+                    <span className="text-slate-200">
+                      <strong>IF:</strong> {ot.triggerDescription}
+                    </span>
+                  </div>
+                  <span className={`block font-medium ${isOpen ? 'text-emerald-400' : 'text-rose-400'}`}>
+                    <strong>THEN:</strong> {ot.switchBehavior}
+                  </span>
+                </div>
+                <button
+                  onClick={() => removeOscillationTrigger(ot.id)}
+                  className="text-slate-500 hover:text-rose-400 cursor-pointer shrink-0"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
-              <button onClick={() => removeOscillationTrigger(ot.id)} className="text-slate-500 hover:text-rose-400 cursor-pointer">
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
@@ -348,8 +474,8 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
         <h3 className="text-sm font-bold text-slate-200">Surface Rules & Limits</h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
+          <div className="flex flex-col">
+            <div className="flex items-center justify-between gap-1 mb-1.5">
               <label className="text-xs font-semibold text-slate-400">Post-Sex Behavior</label>
               <GenerateSuggestionButton
                 fieldName="postSexBehavior"
@@ -358,27 +484,28 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                 character={character}
                 step={5}
                 onApply={(val) =>
-                  onChange({
-                    layer5Rules: { ...character.layer5Rules, postSexBehavior: val },
-                  })
+                  onChange((prev) => ({
+                    layer5Rules: { ...prev.layer5Rules, postSexBehavior: val },
+                  }))
                 }
               />
             </div>
             <textarea
-              rows={3}
+              rows={4}
               value={character.layer5Rules.postSexBehavior}
-              onChange={(e) =>
-                onChange({
-                  layer5Rules: { ...character.layer5Rules, postSexBehavior: e.target.value },
-                })
-              }
+              onChange={(e) => {
+                const val = e.target.value;
+                onChange((prev) => ({
+                  layer5Rules: { ...prev.layer5Rules, postSexBehavior: val },
+                }));
+              }}
               placeholder="e.g. Lingers in quiet afterglow, pours a drink, or retreats to personal sanctuary..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100"
+              className="w-full flex-1 min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed"
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
+          <div className="flex flex-col">
+            <div className="flex items-center justify-between gap-1 mb-1.5">
               <label className="text-xs font-semibold text-slate-400">Exit Strategies</label>
               <GenerateSuggestionButton
                 fieldName="exitStrategies"
@@ -387,27 +514,28 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                 character={character}
                 step={5}
                 onApply={(val) =>
-                  onChange({
-                    layer5Rules: { ...character.layer5Rules, exitStrategies: val },
-                  })
+                  onChange((prev) => ({
+                    layer5Rules: { ...prev.layer5Rules, exitStrategies: val },
+                  }))
                 }
               />
             </div>
             <textarea
-              rows={3}
+              rows={4}
               value={character.layer5Rules.exitStrategies}
-              onChange={(e) =>
-                onChange({
-                  layer5Rules: { ...character.layer5Rules, exitStrategies: e.target.value },
-                })
-              }
+              onChange={(e) => {
+                const val = e.target.value;
+                onChange((prev) => ({
+                  layer5Rules: { ...prev.layer5Rules, exitStrategies: val },
+                }));
+              }}
               placeholder="e.g. Invents an urgent commitment or deflects into cynical teasing when vulnerable..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100"
+              className="w-full flex-1 min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed"
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
+          <div className="flex flex-col">
+            <div className="flex items-center justify-between gap-1 mb-1.5">
               <label className="text-xs font-semibold text-slate-400">Verbal Limits & Dirty Talk Style</label>
               <GenerateSuggestionButton
                 fieldName="verbalLimits"
@@ -416,22 +544,23 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                 character={character}
                 step={5}
                 onApply={(val) =>
-                  onChange({
-                    layer5Rules: { ...character.layer5Rules, verbalLimits: val },
-                  })
+                  onChange((prev) => ({
+                    layer5Rules: { ...prev.layer5Rules, verbalLimits: val },
+                  }))
                 }
               />
             </div>
             <textarea
-              rows={3}
+              rows={4}
               value={character.layer5Rules.verbalLimits}
-              onChange={(e) =>
-                onChange({
-                  layer5Rules: { ...character.layer5Rules, verbalLimits: e.target.value },
-                })
-              }
+              onChange={(e) => {
+                const val = e.target.value;
+                onChange((prev) => ({
+                  layer5Rules: { ...prev.layer5Rules, verbalLimits: val },
+                }));
+              }}
               placeholder="e.g. Low commands, teasing questions, never expresses overt romantic dependency..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100"
+              className="w-full flex-1 min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed"
             />
           </div>
         </div>
@@ -484,3 +613,4 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
     </div>
   );
 };
+

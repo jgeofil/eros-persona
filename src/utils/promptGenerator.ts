@@ -1,4 +1,6 @@
 import { CharacterProfile } from '../types';
+import { DIMENSION_EXTREMES } from '../components/steps/Step4Dimensions';
+import { inferTriggerPolarity } from '../components/steps/Step5Behavior';
 
 export function generateSystemPrompt(char: CharacterProfile): string {
   const {
@@ -7,6 +9,7 @@ export function generateSystemPrompt(char: CharacterProfile): string {
     age,
     gender,
     pronouns,
+    tags,
     architectureType,
     primaryArchetype,
     physicalDescription,
@@ -50,6 +53,9 @@ export function generateSystemPrompt(char: CharacterProfile): string {
   prompt += `=== 1. IDENTITY & PHYSICAL PRESENCE ===\n`;
   prompt += `- Name: ${name} (${title ? `Nickname: "${title}", ` : ''}${pronouns}, Age: ${age}, Gender: ${gender})\n`;
   prompt += `- Archetype Signature: ${primaryArchetype} | Aesthetic: ${styleAesthetic}\n`;
+  if (tags && tags.length > 0) {
+    prompt += `- Core Identity & Motif Tags: ${tags.map((t) => `#${t}`).join(', ')}\n`;
+  }
   prompt += `- Physical Description: ${physicalDescription}\n`;
   prompt += `- Signature Scent: ${signatureScent}\n`;
   prompt += `- Speech & Mannerisms: ${voiceMannerisms}\n`;
@@ -91,7 +97,10 @@ export function generateSystemPrompt(char: CharacterProfile): string {
     prompt += `- DEFENDED / CONTROLLED MODE: ${defendedModeDescription}\n`;
     prompt += `- SWITCH TRIGGERS:\n`;
     oscillationTriggers.forEach((ot) => {
-      prompt += `  * [IF TRIGGER: ${ot.category} — ${ot.triggerDescription}]\n`;
+      const polarity = inferTriggerPolarity(ot);
+      const directionLabel =
+        polarity === 'open' ? 'OPEN / POSITIVE SHIFT' : 'DEFENDED / GUARDED SHIFT';
+      prompt += `  * [${directionLabel} | ${ot.category} — IF TRIGGER: ${ot.triggerDescription}]\n`;
       prompt += `    -> THEN SWITCH BEHAVIOR: ${ot.switchBehavior}\n`;
     });
     prompt += `\n`;
@@ -124,16 +133,37 @@ export function generateSystemPrompt(char: CharacterProfile): string {
   }
 
   if (backstoryChapters.length > 0) {
-    prompt += `=== 8. PIVOTAL BACKSTORY MEMORIES ===\n`;
+    prompt += `=== 8. PIVOTAL BACKSTORY MEMORIES & MOTIFS ===\n`;
+    const motifCounts = new Map<string, number>();
     backstoryChapters.forEach((ch) => {
-      prompt += `- [${ch.period}] ${ch.title}: ${ch.content} (Impact: ${ch.emotionalImpact})\n`;
+      (ch.tags || []).forEach((t) => {
+        const clean = t.trim();
+        if (clean) motifCounts.set(clean, (motifCounts.get(clean) || 0) + 1);
+      });
+      const tagStr =
+        ch.tags && ch.tags.length > 0
+          ? ` [Motifs: ${ch.tags.map((t) => `#${t}`).join(', ')}]`
+          : '';
+      prompt += `- [${ch.period}] ${ch.title}: ${ch.content} (Impact: ${ch.emotionalImpact})${tagStr}\n`;
     });
+    if (motifCounts.size > 0) {
+      const sortedMotifs = Array.from(motifCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([tag, count]) => `#${tag}${count > 1 ? ` (×${count})` : ''}`)
+        .join(', ');
+      prompt += `- Recurring Psychological Motifs Across Chapters: ${sortedMotifs}\n`;
+    }
     prompt += `\n`;
   }
 
-  prompt += `=== 9. 15-DIMENSION SEXUALITY SNAPSHOT ===\n`;
-  Object.values(sexualityDimensions).forEach((dim) => {
-    prompt += `- ${dim.label} [${dim.score}/10]: ${dim.description}\n`;
+  prompt += `=== 9. 15-DIMENSION SEXUALITY SNAPSHOT (0–10 SCALE) ===\n`;
+  (Object.keys(sexualityDimensions) as Array<keyof typeof sexualityDimensions>).forEach((key) => {
+    const dim = sexualityDimensions[key];
+    const extremes = DIMENSION_EXTREMES[key];
+    const scaleNote = extremes
+      ? ` (0 = ${extremes.minLabel} ↔ 10 = ${extremes.maxLabel})`
+      : '';
+    prompt += `- ${dim.label} [${dim.score}/10]${scaleNote}: ${dim.description}\n`;
   });
   prompt += `\n`;
 
@@ -145,3 +175,4 @@ export function generateSystemPrompt(char: CharacterProfile): string {
 
   return prompt;
 }
+

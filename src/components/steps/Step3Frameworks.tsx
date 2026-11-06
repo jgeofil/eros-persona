@@ -261,7 +261,7 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
       {/* Attachment & Power x Desire Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Attachment Style */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 flex flex-col">
           <h3 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
             <Heart className="w-4 h-4 text-rose-400" /> Attachment Style
           </h3>
@@ -275,8 +275,8 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
             <option value="anxious_preoccupied">Anxious Preoccupied (Seeks constant reassurance)</option>
             <option value="secure">Secure (Grounded, low relationship anxiety)</option>
           </select>
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
+          <div className="flex-1 flex flex-col">
+            <div className="flex items-center justify-between gap-1 mb-1.5">
               <label className="text-[11px] font-medium text-slate-400">Proximity Pattern</label>
               <GenerateSuggestionButton
                 fieldName="sexualProximityPattern"
@@ -288,17 +288,17 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
               />
             </div>
             <textarea
-              rows={2}
+              rows={5}
               value={character.sexualProximityPattern}
               onChange={(e) => onChange({ sexualProximityPattern: e.target.value })}
               placeholder="How attachment manifests in bedroom proximity..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200"
+              className="w-full flex-1 min-h-[120px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500/50"
             />
           </div>
         </div>
 
         {/* Power x Desire Matrix */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 flex flex-col">
           <h3 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
             <Shield className="w-4 h-4 text-purple-400" /> Power x Desire Matrix
           </h3>
@@ -313,8 +313,8 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
             <option value="service_surrender">Service Surrender (Partner-Focused Surrender)</option>
             <option value="fluid_switch">Fluid Switch (Context-dependent movement)</option>
           </select>
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
+          <div className="flex-1 flex flex-col">
+            <div className="flex items-center justify-between gap-1 mb-1.5">
               <label className="text-[11px] font-medium text-slate-400">Power Notes</label>
               <GenerateSuggestionButton
                 fieldName="powerNotes"
@@ -326,17 +326,17 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
               />
             </div>
             <textarea
-              rows={2}
+              rows={5}
               value={character.powerNotes}
               onChange={(e) => onChange({ powerNotes: e.target.value })}
               placeholder="Is power used defensively or for pure mutual pleasure?"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200"
+              className="w-full flex-1 min-h-[120px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 leading-relaxed focus:outline-none focus:ring-2 focus:ring-purple-500/50"
             />
           </div>
         </div>
 
         {/* Erotic Blueprints */}
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3 flex flex-col">
           <h3 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
             <Zap className="w-4 h-4 text-amber-400" /> Erotic Blueprint
           </h3>
@@ -351,8 +351,8 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
             <option value="energetic">Energetic (Tease, space, anticipation)</option>
             <option value="shapeshifter">Shapeshifter (Fluid across all blueprints)</option>
           </select>
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
+          <div className="flex-1 flex flex-col">
+            <div className="flex items-center justify-between gap-1 mb-1.5">
               <label className="text-[11px] font-medium text-slate-400">Blueprint Shame Distortion</label>
               <GenerateSuggestionButton
                 fieldName="blueprintShameDistortion"
@@ -363,12 +363,12 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                 onApply={(val) => onChange({ blueprintShameDistortion: val })}
               />
             </div>
-            <input
-              type="text"
+            <textarea
+              rows={5}
               value={character.blueprintShameDistortion}
               onChange={(e) => onChange({ blueprintShameDistortion: e.target.value })}
               placeholder="Blueprint shame point or defense distortion..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-200"
+              className="w-full flex-1 min-h-[120px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500/50"
             />
           </div>
         </div>
@@ -384,8 +384,8 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
         <div className="space-y-3">
           <h4 className="text-xs font-bold text-rose-400 uppercase tracking-wider">Layer 1 — Core Motivational Engine</h4>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div>
-              <div className="flex items-center justify-between gap-1 mb-1">
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between gap-1 mb-1.5">
                 <label className="text-xs text-slate-400">Core Wound</label>
                 <GenerateSuggestionButton
                   fieldName="coreWound"
@@ -401,7 +401,7 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                 />
               </div>
               <textarea
-                rows={2}
+                rows={4}
                 value={character.layer1Core.coreWound}
                 onChange={(e) =>
                   onChange({
@@ -409,12 +409,12 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                   })
                 }
                 placeholder="Early trauma, betrayal, loss of control, or emotional abandonment..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200"
+                className="w-full flex-1 min-h-[96px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 leading-relaxed"
               />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between gap-1 mb-1">
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between gap-1 mb-1.5">
                 <label className="text-xs text-slate-400">Core Desire</label>
                 <GenerateSuggestionButton
                   fieldName="coreDesire"
@@ -430,7 +430,7 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                 />
               </div>
               <textarea
-                rows={2}
+                rows={4}
                 value={character.layer1Core.coreDesire}
                 onChange={(e) =>
                   onChange({
@@ -438,12 +438,12 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                   })
                 }
                 placeholder="What they crave above all (safety, total devotion, unmasked intimacy)..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200"
+                className="w-full flex-1 min-h-[96px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 leading-relaxed"
               />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between gap-1 mb-1">
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between gap-1 mb-1.5">
                 <label className="text-xs text-slate-400">Primary Defense Mechanism</label>
                 <GenerateSuggestionButton
                   fieldName="primaryDefense"
@@ -459,7 +459,7 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                 />
               </div>
               <textarea
-                rows={2}
+                rows={4}
                 value={character.layer1Core.primaryDefense}
                 onChange={(e) =>
                   onChange({
@@ -467,7 +467,7 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                   })
                 }
                 placeholder="Compartmentalization, detachment, pre-emptive rejection, or sarcasm..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200"
+                className="w-full flex-1 min-h-[96px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 leading-relaxed"
               />
             </div>
           </div>
@@ -477,8 +477,8 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
         <div className="space-y-3 pt-2">
           <h4 className="text-xs font-bold text-purple-400 uppercase tracking-wider">Layer 2 — Shadow / Persona / Self Tension</h4>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <div className="flex items-center justify-between gap-1 mb-1">
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between gap-1 mb-1.5">
                 <label className="text-xs text-slate-400">Persona (Social / Sexual Face)</label>
                 <GenerateSuggestionButton
                   fieldName="persona"
@@ -494,7 +494,7 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                 />
               </div>
               <textarea
-                rows={2}
+                rows={4}
                 value={character.layer2Shadow.persona}
                 onChange={(e) =>
                   onChange({
@@ -502,12 +502,12 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                   })
                 }
                 placeholder="e.g. Composed, unflappable, charismatic, or guarded protector..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200"
+                className="w-full flex-1 min-h-[96px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 leading-relaxed"
               />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between gap-1 mb-1">
+            <div className="flex flex-col">
+              <div className="flex items-center justify-between gap-1 mb-1.5">
                 <label className="text-xs text-slate-400">Shadow (Hidden Receptivity / Shame / Softness)</label>
                 <GenerateSuggestionButton
                   fieldName="shadow"
@@ -523,7 +523,7 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                 />
               </div>
               <textarea
-                rows={2}
+                rows={4}
                 value={character.layer2Shadow.shadow}
                 onChange={(e) =>
                   onChange({
@@ -531,7 +531,7 @@ export const Step3Frameworks: React.FC<Step3Props> = ({ character, onChange }) =
                   })
                 }
                 placeholder="e.g. Longing to surrender control, deep somatic hunger, or fear of emotional exposure..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200"
+                className="w-full flex-1 min-h-[96px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-200 leading-relaxed"
               />
             </div>
           </div>

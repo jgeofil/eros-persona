@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CharacterProfile, ArchitectureType, ArchetypeId } from '../../types';
 import { Compass, Flame, ShieldAlert, Sparkles, RefreshCw, HelpCircle } from 'lucide-react';
 import { GenerateSuggestionButton } from '../common/GenerateSuggestionButton';
@@ -9,6 +9,9 @@ interface Step1Props {
   onChange: (updated: Partial<CharacterProfile>) => void;
 }
 
+const GENDER_OPTIONS = ['Female', 'Male', 'Non-Binary', 'Transgender', 'Agender', 'Genderfluid'];
+const PRONOUN_OPTIONS = ['she/her', 'he/him', 'they/them', 'ze/zir'];
+
 export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange }) => {
   const [showDiagnostic, setShowDiagnostic] = useState(false);
   const [q1, setQ1] = useState<number>(5); // Heat source: 1 = pure conflict/shame, 10 = pure pleasure/curiosity
@@ -17,8 +20,17 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
   const [loadingAI, setLoadingAI] = useState(false);
   const [aiMessage, setAiMessage] = useState<string | null>(null);
 
-  const genderOptions = ['Female', 'Male', 'Non-Binary', 'Transgender', 'Agender', 'Genderfluid'];
-  const pronounOptions = ['she/her', 'he/him', 'they/them', 'ze/zir'];
+  const [isCustomGender, setIsCustomGender] = useState<boolean>(
+    Boolean(character.gender && !GENDER_OPTIONS.includes(character.gender))
+  );
+  const [isCustomPronouns, setIsCustomPronouns] = useState<boolean>(
+    Boolean(character.pronouns && !PRONOUN_OPTIONS.includes(character.pronouns))
+  );
+
+  useEffect(() => {
+    setIsCustomGender(Boolean(character.gender && !GENDER_OPTIONS.includes(character.gender)));
+    setIsCustomPronouns(Boolean(character.pronouns && !PRONOUN_OPTIONS.includes(character.pronouns)));
+  }, [character.id]);
 
   const handleAIAutoSuggest = async () => {
     setLoadingAI(true);
@@ -38,16 +50,20 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
         // Strip code fences if present
         const jsonText = data.result.replace(/```json/g, '').replace(/```/g, '').trim();
         const parsed = JSON.parse(jsonText);
+        const nextGender = parsed.gender || character.gender;
+        const nextPronouns = parsed.pronouns || character.pronouns;
         onChange({
           name: parsed.name || character.name,
           title: parsed.title || character.title,
           age: parsed.age || character.age,
-          gender: parsed.gender || character.gender,
-          pronouns: parsed.pronouns || character.pronouns,
+          gender: nextGender,
+          pronouns: nextPronouns,
           tags: parsed.tags || character.tags,
           architectureType: parsed.architectureType || character.architectureType,
           primaryArchetype: parsed.primaryArchetype || character.primaryArchetype,
         });
+        setIsCustomGender(Boolean(nextGender && !GENDER_OPTIONS.includes(nextGender)));
+        setIsCustomPronouns(Boolean(nextPronouns && !PRONOUN_OPTIONS.includes(nextPronouns)));
         setAiMessage('Applied AI Architecture & Identity updates to profile!');
         setTimeout(() => setAiMessage(null), 4000);
       }
@@ -106,98 +122,15 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Step Header */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
-            <Compass className="w-4 h-4" /> Step 1 of 9
-          </div>
-          <h2 className="text-2xl font-black text-slate-100">Architecture Orientation & Archetype</h2>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Select the primary motivational engine. Does the heat come from internal conflict and defense (Conflicted), rapid mode switching (Hybrid), or uninhibited pleasure exploration (Hedonic)?
-          </p>
+      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
+        <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
+          <Compass className="w-4 h-4" /> Step 1 of 9
         </div>
-
-        <button
-          onClick={() => setShowDiagnostic(!showDiagnostic)}
-          className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/40 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap self-start md:self-auto"
-        >
-          <HelpCircle className="w-4 h-4 text-amber-300" />
-          <span>Quick Diagnostic Quiz</span>
-        </button>
+        <h2 className="text-2xl font-black text-slate-100">Architecture Orientation & Archetype</h2>
+        <p className="text-xs text-slate-400 mt-1 max-w-3xl">
+          Select the primary motivational engine. Does the heat come from internal conflict and defense (Conflicted), rapid mode switching (Hybrid), or uninhibited pleasure exploration (Hedonic)?
+        </p>
       </div>
-
-      {/* Diagnostic Helper Drawer */}
-      {showDiagnostic && (
-        <div className="p-5 rounded-2xl bg-purple-950/30 border border-purple-500/40 space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-purple-200 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-300" /> Quick Architecture Diagnostic
-            </h3>
-            <button
-              onClick={() => setShowDiagnostic(false)}
-              className="text-xs text-purple-400 hover:text-purple-200"
-            >
-              Close
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-            <div>
-              <label className="text-xs font-medium text-slate-300 flex justify-between">
-                <span>Primary Heat Source</span>
-                <span className="text-rose-400 font-bold">{q1 <= 4 ? 'Conflict & Shame' : q1 >= 7 ? 'Appetite & Curiosity' : 'Balanced'}</span>
-              </label>
-              <input
-                type="range"
-                min="1"
-                max="10"
-                value={q1}
-                onChange={(e) => setQ1(Number(e.target.value))}
-                className="w-full mt-2 accent-rose-500 cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-slate-300 flex justify-between">
-                <span>Mode Oscillation</span>
-                <span className="text-amber-400 font-bold">{q2 <= 4 ? 'Consistent Register' : 'Frequent Mode Switch'}</span>
-              </label>
-              <input
-                type="range"
-                min="1"
-                max="10"
-                value={q2}
-                onChange={(e) => setQ2(Number(e.target.value))}
-                className="w-full mt-2 accent-amber-500 cursor-pointer"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-medium text-slate-300 flex justify-between">
-                <span>Sexual Brakes (SIS)</span>
-                <span className="text-purple-400 font-bold">{q3 <= 4 ? 'High Inhibition / Rules' : 'Low Brakes / Free'}</span>
-              </label>
-              <input
-                type="range"
-                min="1"
-                max="10"
-                value={q3}
-                onChange={(e) => setQ3(Number(e.target.value))}
-                className="w-full mt-2 accent-purple-500 cursor-pointer"
-              />
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-2">
-            <button
-              onClick={applyDiagnosticResult}
-              className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all cursor-pointer shadow-md"
-            >
-              Apply Recommended Architecture
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Basic Identity Inputs */}
       <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
@@ -285,60 +218,109 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-slate-400 block mb-1">Gender *</label>
-            <input
-              type="text"
-              value={character.gender}
-              onChange={(e) => onChange({ gender: e.target.value })}
-              placeholder="e.g. Female, Non-Binary, Male"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50 mb-1.5"
-            />
-            {/* Quick Chips */}
-            <div className="flex flex-wrap gap-1">
-              {genderOptions.map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => onChange({ gender: g })}
-                  className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
-                    character.gender === g
-                      ? 'bg-rose-600 text-white border-rose-500'
-                      : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
+            <label className="text-xs font-semibold text-slate-400 block mb-1.5">Gender *</label>
+            <div className="flex flex-wrap gap-1.5">
+              {GENDER_OPTIONS.map((g) => {
+                const isSelected = !isCustomGender && character.gender === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => {
+                      setIsCustomGender(false);
+                      onChange({ gender: g });
+                    }}
+                    className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer font-medium ${
+                      isSelected
+                        ? 'bg-rose-600 text-white border-rose-500 shadow-sm'
+                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                    }`}
+                  >
+                    {g}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCustomGender(true);
+                  if (GENDER_OPTIONS.includes(character.gender)) {
+                    onChange({ gender: '' });
+                  }
+                }}
+                className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer font-medium ${
+                  isCustomGender
+                    ? 'bg-rose-600 text-white border-rose-500 shadow-sm'
+                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                }`}
+              >
+                Other
+              </button>
             </div>
+            {isCustomGender && (
+              <input
+                type="text"
+                value={character.gender}
+                onChange={(e) => onChange({ gender: e.target.value })}
+                placeholder="Specify custom gender..."
+                autoFocus
+                className="w-full mt-2 bg-slate-950 border border-rose-500/50 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              />
+            )}
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800/60">
           <div>
-            <label className="text-xs font-semibold text-slate-400 block mb-1">Pronouns *</label>
-            <input
-              type="text"
-              value={character.pronouns}
-              onChange={(e) => onChange({ pronouns: e.target.value })}
-              placeholder="e.g. she/her, they/them, he/him"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50 mb-1.5"
-            />
-            <div className="flex flex-wrap gap-1">
-              {pronounOptions.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => onChange({ pronouns: p })}
-                  className={`text-[10px] px-2 py-0.5 rounded-md border transition-colors cursor-pointer ${
-                    character.pronouns === p
-                      ? 'bg-purple-600 text-white border-purple-500'
-                      : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
+            <label className="text-xs font-semibold text-slate-400 block mb-1.5">Pronouns *</label>
+            <div className="flex flex-wrap gap-1.5">
+              {PRONOUN_OPTIONS.map((p) => {
+                const isSelected = !isCustomPronouns && character.pronouns === p;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => {
+                      setIsCustomPronouns(false);
+                      onChange({ pronouns: p });
+                    }}
+                    className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer font-medium ${
+                      isSelected
+                        ? 'bg-purple-600 text-white border-purple-500 shadow-sm'
+                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCustomPronouns(true);
+                  if (PRONOUN_OPTIONS.includes(character.pronouns)) {
+                    onChange({ pronouns: '' });
+                  }
+                }}
+                className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer font-medium ${
+                  isCustomPronouns
+                    ? 'bg-purple-600 text-white border-purple-500 shadow-sm'
+                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                }`}
+              >
+                Other
+              </button>
             </div>
+            {isCustomPronouns && (
+              <input
+                type="text"
+                value={character.pronouns}
+                onChange={(e) => onChange({ pronouns: e.target.value })}
+                placeholder="Specify custom pronouns (e.g. xe/xem, it/its)..."
+                autoFocus
+                className="w-full mt-2 bg-slate-950 border border-purple-500/50 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+              />
+            )}
           </div>
 
           <div>
@@ -371,9 +353,97 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
         </div>
       </div>
 
-      {/* 3 Main Architecture Cards */}
-      <div className="space-y-3">
-        <h3 className="text-sm font-bold text-slate-200">Select Core Architecture Type</h3>
+      {/* 3 Main Architecture Cards + Co-located Quick Diagnostic Quiz */}
+      <div className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-200">Select Core Architecture Type</h3>
+            <p className="text-[11px] text-slate-400">
+              Choose the character's core motivational engine directly, or use the Quick Diagnostic Quiz to determine the best fit.
+            </p>
+          </div>
+          <button
+            onClick={() => setShowDiagnostic(!showDiagnostic)}
+            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/40 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap self-start sm:self-auto"
+          >
+            <HelpCircle className="w-4 h-4 text-amber-300" />
+            <span>{showDiagnostic ? 'Hide Diagnostic Quiz' : 'Quick Diagnostic Quiz'}</span>
+          </button>
+        </div>
+
+        {/* Co-located Diagnostic Helper Drawer */}
+        {showDiagnostic && (
+          <div className="p-5 rounded-2xl bg-purple-950/30 border border-purple-500/40 space-y-4 animate-fadeIn">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-bold text-purple-200 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-300" /> Quick Architecture Diagnostic
+              </h4>
+              <button
+                onClick={() => setShowDiagnostic(false)}
+                className="text-xs text-purple-400 hover:text-purple-200 cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+              <div>
+                <label className="text-xs font-medium text-slate-300 flex justify-between">
+                  <span>Primary Heat Source</span>
+                  <span className="text-rose-400 font-bold">{q1 <= 4 ? 'Conflict & Shame' : q1 >= 7 ? 'Appetite & Curiosity' : 'Balanced'}</span>
+                </label>
+                <input
+                  type="range"
+                  min="1"
+                  max="10"
+                  value={q1}
+                  onChange={(e) => setQ1(Number(e.target.value))}
+                  className="w-full mt-2 accent-rose-500 cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-slate-300 flex justify-between">
+                  <span>Mode Oscillation</span>
+                  <span className="text-amber-400 font-bold">{q2 <= 4 ? 'Consistent Register' : 'Frequent Mode Switch'}</span>
+                </label>
+                <input
+                  type="range"
+                  min="1"
+                  max="10"
+                  value={q2}
+                  onChange={(e) => setQ2(Number(e.target.value))}
+                  className="w-full mt-2 accent-amber-500 cursor-pointer"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-slate-300 flex justify-between">
+                  <span>Sexual Brakes (SIS)</span>
+                  <span className="text-purple-400 font-bold">{q3 <= 4 ? 'High Inhibition / Rules' : 'Low Brakes / Free'}</span>
+                </label>
+                <input
+                  type="range"
+                  min="1"
+                  max="10"
+                  value={q3}
+                  onChange={(e) => setQ3(Number(e.target.value))}
+                  className="w-full mt-2 accent-purple-500 cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                onClick={applyDiagnosticResult}
+                className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all cursor-pointer shadow-md"
+              >
+                Apply Recommended Architecture
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Conflicted Card */}
           <div

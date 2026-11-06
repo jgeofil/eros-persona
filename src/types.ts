@@ -38,8 +38,10 @@ export type EroticBlueprint =
 export interface DimensionItem {
   key: string;
   label: string;
-  score: number; // 1 to 10
+  score: number; // 0 to 10
   description: string;
+  minLabel?: string;
+  maxLabel?: string;
 }
 
 export type SexualityDimensionsMap = {
@@ -65,6 +67,7 @@ export interface OscillationTrigger {
   category: 'Relational Proximity' | 'Status & Visibility' | 'Physiological State' | 'Meaning Shift' | 'Autonomy & Control' | 'Internal Threshold';
   triggerDescription: string;
   switchBehavior: string;
+  polarity?: 'defended' | 'open';
 }
 
 export interface BackstoryChapter {
