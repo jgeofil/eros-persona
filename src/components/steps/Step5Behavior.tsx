@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CharacterProfile, OscillationTrigger } from '../../types';
-import { ShieldAlert, RefreshCw, Trash2, AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react';
+import { Sparkles, Plus, X, ArrowRightLeft, Loader2 } from 'lucide-react';
 import { GenerateSuggestionButton } from '../common/GenerateSuggestionButton';
 import { filterCharacterForStep } from '../../utils/aiContextFilter';
 
@@ -60,7 +60,6 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
   const [loadingAI, setLoadingAI] = useState(false);
   const [aiMessage, setAiMessage] = useState<string | null>(null);
 
-  // Oscillation trigger form
   const [otCategory, setOtCategory] = useState<OscillationTrigger['category']>('Relational Proximity');
   const [otPolarity, setOtPolarity] = useState<'defended' | 'open'>('defended');
   const [otDesc, setOtDesc] = useState('');
@@ -89,13 +88,13 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
           oscillationTriggers: parsed.oscillationTriggers || prev.oscillationTriggers,
           layer5Rules: parsed.layer5Rules ? { ...prev.layer5Rules, ...parsed.layer5Rules } : prev.layer5Rules,
         }));
-        setAiMessage('Applied AI Contradictions & Mode Switches to profile!');
-        setTimeout(() => setAiMessage(null), 4000);
+        setAiMessage('Applied contradictions, oscillation switches, and behavioral rules.');
+        setTimeout(() => setAiMessage(null), 3500);
       }
     } catch (err) {
       console.error('Failed to generate behaviors:', err);
-      setAiMessage('Failed to generate AI suggestion.');
-      setTimeout(() => setAiMessage(null), 4000);
+      setAiMessage('Could not generate behavioral rules.');
+      setTimeout(() => setAiMessage(null), 3500);
     } finally {
       setLoadingAI(false);
     }
@@ -119,28 +118,22 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
   const addNonNegotiable = () => {
     if (!newNonNegotiable.trim()) return;
     const text = newNonNegotiable.trim();
-    onChange((prev) => {
-      const currentRules = prev.layer5Rules.nonNegotiableRules || [];
-      return {
-        layer5Rules: {
-          ...prev.layer5Rules,
-          nonNegotiableRules: [...currentRules, text],
-        },
-      };
-    });
+    onChange((prev) => ({
+      layer5Rules: {
+        ...prev.layer5Rules,
+        nonNegotiableRules: [...(prev.layer5Rules.nonNegotiableRules || []), text],
+      },
+    }));
     setNewNonNegotiable('');
   };
 
   const removeNonNegotiable = (index: number) => {
-    onChange((prev) => {
-      const currentRules = prev.layer5Rules.nonNegotiableRules || [];
-      return {
-        layer5Rules: {
-          ...prev.layer5Rules,
-          nonNegotiableRules: currentRules.filter((_, i) => i !== index),
-        },
-      };
-    });
+    onChange((prev) => ({
+      layer5Rules: {
+        ...prev.layer5Rules,
+        nonNegotiableRules: (prev.layer5Rules.nonNegotiableRules || []).filter((_, i) => i !== index),
+      },
+    }));
   };
 
   const addOscillationTrigger = () => {
@@ -178,42 +171,60 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
     }));
   };
 
+  const inputClass =
+    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3.5 py-2 text-xs sm:text-[13px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 transition-colors';
+  const textareaClass =
+    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3 text-xs sm:text-[13px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 leading-relaxed transition-colors';
+
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-10 animate-fadeIn">
+      {/* Open Editorial Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-zinc-800/90">
         <div>
-          <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
-            <ShieldAlert className="w-4 h-4" /> Step 5 of 9
-          </div>
-          <h2 className="text-2xl font-black text-slate-100">Behavioral Rules & Contradictions</h2>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Contradiction stress-testing, post-sex behavior, non-negotiable rules, and oscillation IF-THEN switch triggers.
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+            <span className="font-mono text-rose-600 dark:text-rose-400 mr-1.5 tabular-nums">05</span>
+            Psychological Engine
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Behavioral Logic &amp; Oscillation
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
+            Define load-bearing contradictions, open versus defended state shifts, IF-THEN triggers, and hard behavioral boundaries.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleAISuggestBehavior}
           disabled={loadingAI}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white text-xs font-bold transition-all cursor-pointer shadow disabled:opacity-50 whitespace-nowrap self-start md:self-auto"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-rose-500/60 text-zinc-800 dark:text-zinc-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap self-start sm:self-auto"
         >
-          <Sparkles className="w-4 h-4 text-amber-300" />
-          <span>{loadingAI ? 'Generating Rules...' : 'AI Auto-Suggest Contradictions & Triggers'}</span>
+          {loadingAI ? (
+            <Loader2 className="w-3.5 h-3.5 text-rose-500 animate-spin" />
+          ) : (
+            <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+          )}
+          <span>{loadingAI ? 'Generating...' : 'Auto-Fill Behavior'}</span>
         </button>
       </div>
 
       {aiMessage && (
-        <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs font-semibold animate-fadeIn">
-          ✓ {aiMessage}
+        <div className="px-4 py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
+          {aiMessage}
         </div>
       )}
 
-      {/* Contradictions Box */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+      {/* High-Yield Contradictions */}
+      <section className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400" /> High-Yield Erotic Contradictions
-          </h3>
+          <div>
+            <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
+              Load-Bearing Contradictions
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Internal paradoxes that generate heat under pressure and resist tidy resolution.
+            </p>
+          </div>
           <GenerateSuggestionButton
             fieldName="contradiction"
             fieldLabel="Erotic Contradiction"
@@ -224,56 +235,72 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
             onApply={(val) => setNewContradiction(val)}
           />
         </div>
-        <p className="text-xs text-slate-400 leading-relaxed">
-          Significant contradictions organize behavior under pressure, carry emotional charge, and protect secondary gains (e.g. "Claimed indifference vs actual dependence", "Dominance vs covert need to be held").
-        </p>
 
         <div className="flex gap-2">
           <input
             type="text"
             value={newContradiction}
             onChange={(e) => setNewContradiction(e.target.value)}
-            placeholder="e.g. Demands total control yet secretly craves being overpowered..."
-            className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+            placeholder="e.g. Demands complete command during play, yet reaches peak arousal when forced into stillness..."
+            className={inputClass}
             onKeyDown={(e) => e.key === 'Enter' && addContradiction()}
           />
           <button
+            type="button"
             onClick={addContradiction}
-            className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
-            Add Contradiction
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add</span>
           </button>
         </div>
 
-        <div className="space-y-2 pt-2">
-          {character.highYieldContradictions.map((c, i) => (
-            <div key={i} className="flex items-start justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-200 leading-relaxed">
-              <span className="flex-1 pr-2">
-                <strong className="text-amber-400 mr-2">Contradiction #{i + 1}:</strong> {c}
-              </span>
-              <button onClick={() => removeContradiction(i)} className="text-slate-500 hover:text-rose-400 cursor-pointer">
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
+        {character.highYieldContradictions.length > 0 && (
+          <ul className="divide-y divide-zinc-200 dark:divide-zinc-800/90 border-t border-zinc-200 dark:border-zinc-800/90">
+            {character.highYieldContradictions.map((c, i) => (
+              <li key={i} className="flex items-start justify-between gap-4 py-3 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
+                <div className="flex items-baseline gap-3">
+                  <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500 tabular-nums shrink-0">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span>{c}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeContradiction(i)}
+                  className="text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer p-1 shrink-0"
+                  aria-label="Remove contradiction"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
-      {/* Oscillation Engine (For Hybrid / Conflicted) */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-6">
-        <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-            <RefreshCw className="w-4 h-4 text-purple-400" /> Oscillation Engine & Mode Switches
-          </h3>
-          <span className="text-xs text-purple-400 font-semibold uppercase tracking-wider">
-            Dual-Mode Rules
+      {/* Oscillation Engine & Dual Modes */}
+      <section className="pt-8 border-t border-zinc-200 dark:border-zinc-800/90 space-y-6">
+        <div className="flex items-baseline justify-between">
+          <div>
+            <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
+              Mode Oscillation &amp; Switch Triggers
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Define Open versus Defended registers and the exact cues that flip between them.
+            </p>
+          </div>
+          <span className="font-mono text-xs text-zinc-400 dark:text-zinc-500 tabular-nums">
+            {character.oscillationTriggers.length} triggers
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-emerald-400">Open / Exploratory Mode Description</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                Open / Exploratory Mode
+              </label>
               <GenerateSuggestionButton
                 fieldName="openModeDescription"
                 fieldLabel="Open Mode Description"
@@ -287,14 +314,16 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
               rows={4}
               value={character.openModeDescription}
               onChange={(e) => onChange({ openModeDescription: e.target.value })}
-              placeholder="How they behave when relaxed, hungry, sensory-driven, or open..."
-              className="w-full min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+              placeholder="How they move, speak, and touch when unguarded and immersed..."
+              className={`${textareaClass} min-h-[108px]`}
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-rose-400">Defended / Controlled Mode Description</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-semibold text-rose-700 dark:text-rose-400">
+                Defended / Guarded Mode
+              </label>
               <GenerateSuggestionButton
                 fieldName="defendedModeDescription"
                 fieldLabel="Defended Mode Description"
@@ -308,63 +337,68 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
               rows={4}
               value={character.defendedModeDescription}
               onChange={(e) => onChange({ defendedModeDescription: e.target.value })}
-              placeholder="How they behave when triggered, cold, clipped, buttoned up, or distant..."
-              className="w-full min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              placeholder="How they retreat, cool down, or reassert formal armor when triggered..."
+              className={`${textareaClass} min-h-[108px]`}
             />
           </div>
         </div>
 
-        {/* Add Oscillation Trigger */}
-        <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h4 className="text-xs font-bold text-slate-300">Add Mode Switch Trigger (IF-THEN)</h4>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] text-slate-400">Switch Direction:</span>
+        {/* Add IF-THEN Trigger Composer */}
+        <div className="p-5 rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+              New IF → THEN Switch Trigger
+            </h3>
+            <div className="inline-flex items-center p-0.5 rounded-lg bg-zinc-100 dark:bg-zinc-950 border border-zinc-200/80 dark:border-zinc-800">
               <button
                 type="button"
                 onClick={() => setOtPolarity('defended')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   otPolarity === 'defended'
-                    ? 'bg-rose-950/80 text-rose-300 border-rose-500/60'
-                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                    ? 'bg-rose-600 text-white'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200'
                 }`}
               >
-                Defended / Negative (Red)
+                Defended / Guarded
               </button>
               <button
                 type="button"
                 onClick={() => setOtPolarity('open')}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   otPolarity === 'open'
-                    ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/60'
-                    : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-slate-200'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-200'
                 }`}
               >
-                Open / Positive (Green)
+                Open / Positive
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div>
-              <label className="text-[11px] text-slate-400 block mb-1.5">Trigger Category</label>
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-3">
+              <label className="block text-[11px] font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+                Category
+              </label>
               <select
                 value={otCategory}
                 onChange={(e) => setOtCategory(e.target.value as OscillationTrigger['category'])}
-                className="w-full bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-lg px-2.5 py-2"
+                className={inputClass}
               >
-                <option value="Relational Proximity">Relational Proximity (Tenderness / Post-sex affection)</option>
-                <option value="Status & Visibility">Status & Visibility (Being seen / Called out)</option>
-                <option value="Physiological State">Physiological State (Post-orgasm / Exhaustion)</option>
-                <option value="Meaning Shift">Meaning Shift (Casual to intimate transition)</option>
-                <option value="Autonomy & Control">Autonomy & Control (Expectations / Demands)</option>
-                <option value="Internal Threshold">Internal Threshold (Sudden realization of need)</option>
+                <option value="Relational Proximity">Relational Proximity</option>
+                <option value="Status & Visibility">Status &amp; Visibility</option>
+                <option value="Physiological State">Physiological State</option>
+                <option value="Meaning Shift">Meaning Shift</option>
+                <option value="Autonomy & Control">Autonomy &amp; Control</option>
+                <option value="Internal Threshold">Internal Threshold</option>
               </select>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between gap-1 mb-1">
-                <label className="text-[11px] text-slate-400">Trigger Event (IF)</label>
+            <div className="md:col-span-4">
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Trigger Event (IF)
+                </label>
                 <GenerateSuggestionButton
                   fieldName="oscillationTriggerIf"
                   fieldLabel="Trigger Event (IF)"
@@ -379,14 +413,16 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                 type="text"
                 value={otDesc}
                 onChange={(e) => setOtDesc(e.target.value)}
-                placeholder="e.g. Partner lingering or stroking hair post-sex..."
-                className="w-full bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-lg px-3 py-2"
+                placeholder="Partner lingers after climax..."
+                className={inputClass}
               />
             </div>
 
-            <div>
-              <div className="flex items-center justify-between gap-1 mb-1">
-                <label className="text-[11px] text-slate-400">Switch Response (THEN)</label>
+            <div className="md:col-span-5">
+              <div className="flex items-center justify-between mb-1">
+                <label className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  Switch Response (THEN)
+                </label>
                 <GenerateSuggestionButton
                   fieldName="oscillationSwitchThen"
                   fieldLabel="Switch Response (THEN)"
@@ -404,79 +440,101 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                   onChange={(e) => setOtSwitch(e.target.value)}
                   placeholder={
                     otPolarity === 'open'
-                      ? 'e.g. Drops guard, feels energized, or leans into deeper exploration...'
-                      : 'e.g. Abruptly tense up, retreat to private space, or deflect...'
+                      ? 'Drops reserve and leans closer...'
+                      : 'Buttons shirt and shifts to crisp formality...'
                   }
-                  className="flex-1 bg-slate-900 border border-slate-800 text-xs text-slate-200 rounded-lg px-3 py-2"
+                  className={inputClass}
+                  onKeyDown={(e) => e.key === 'Enter' && addOscillationTrigger()}
                 />
                 <button
+                  type="button"
                   onClick={addOscillationTrigger}
-                  className="px-3 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-xs font-bold cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-2 rounded-lg bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
                 >
-                  Add Trigger
+                  Add
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Existing Triggers Table */}
-        <div className="space-y-2">
-          {character.oscillationTriggers.map((ot) => {
-            const polarity = inferTriggerPolarity(ot);
-            const isOpen = polarity === 'open';
-            return (
-              <div
-                key={ot.id}
-                className={`p-3 rounded-xl bg-slate-950 border flex items-start justify-between gap-3 text-xs ${
-                  isOpen ? 'border-emerald-500/25' : 'border-rose-500/25'
-                }`}
-              >
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[10px] font-bold text-purple-300 uppercase bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/30">
-                      {ot.category}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleTriggerPolarity(ot.id)}
-                      title="Click to toggle between Open/Positive (green) and Defended/Negative (red)"
-                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded border cursor-pointer transition-colors ${
+        {/* Existing Triggers List */}
+        {character.oscillationTriggers.length > 0 && (
+          <div className="divide-y divide-zinc-200 dark:divide-zinc-800/90 border-t border-zinc-200 dark:border-zinc-800/90">
+            {character.oscillationTriggers.map((ot) => {
+              const polarity = inferTriggerPolarity(ot);
+              const isOpen = polarity === 'open';
+              return (
+                <div
+                  key={ot.id}
+                  className="py-4 flex items-start justify-between gap-4 text-xs sm:text-[13px]"
+                >
+                  <div className="space-y-1.5 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-medium text-zinc-500 dark:text-zinc-400">
+                        {ot.category}
+                      </span>
+                      <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        onClick={() => toggleTriggerPolarity(ot.id)}
+                        title="Click to flip between Open (green) and Defended (red)"
+                        className={`inline-flex items-center gap-1 font-semibold cursor-pointer transition-opacity hover:opacity-80 ${
+                          isOpen
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-rose-700 dark:text-rose-400'
+                        }`}
+                      >
+                        <ArrowRightLeft className="w-3 h-3" />
+                        <span>{isOpen ? 'Shifts to Open / Positive' : 'Shifts to Defended / Guarded'}</span>
+                      </button>
+                    </div>
+                    <p className="text-zinc-800 dark:text-zinc-200 leading-relaxed">
+                      <span className="font-mono text-[11px] font-semibold text-zinc-400 dark:text-zinc-500 mr-1.5">
+                        IF
+                      </span>
+                      {ot.triggerDescription}
+                    </p>
+                    <p
+                      className={`font-medium leading-relaxed ${
                         isOpen
-                          ? 'text-emerald-300 bg-emerald-500/10 border-emerald-500/30 hover:bg-emerald-500/20'
-                          : 'text-rose-300 bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-rose-700 dark:text-rose-400'
                       }`}
                     >
-                      {isOpen ? '→ OPEN / POSITIVE' : '→ DEFENDED / GUARDED'}
-                    </button>
-                    <span className="text-slate-200">
-                      <strong>IF:</strong> {ot.triggerDescription}
-                    </span>
+                      <span className="font-mono text-[11px] font-semibold opacity-75 mr-1.5">
+                        THEN
+                      </span>
+                      {ot.switchBehavior}
+                    </p>
                   </div>
-                  <span className={`block font-medium ${isOpen ? 'text-emerald-400' : 'text-rose-400'}`}>
-                    <strong>THEN:</strong> {ot.switchBehavior}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeOscillationTrigger(ot.id)}
+                    className="text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer p-1 shrink-0"
+                    aria-label="Remove trigger"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-                <button
-                  onClick={() => removeOscillationTrigger(ot.id)}
-                  className="text-slate-500 hover:text-rose-400 cursor-pointer shrink-0"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
-      {/* Surface Rules & Non-Negotiables */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-        <h3 className="text-sm font-bold text-slate-200">Surface Rules & Limits</h3>
+      {/* Surface Rules & Hard Boundaries */}
+      <section className="pt-8 border-t border-zinc-200 dark:border-zinc-800/90 space-y-6">
+        <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
+          Surface Protocols &amp; Hard Boundaries
+        </h2>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="flex flex-col">
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-slate-400">Post-Sex Behavior</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Post-Sex Behavior
+              </label>
               <GenerateSuggestionButton
                 fieldName="postSexBehavior"
                 fieldLabel="Post-Sex Behavior"
@@ -499,14 +557,16 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                   layer5Rules: { ...prev.layer5Rules, postSexBehavior: val },
                 }));
               }}
-              placeholder="e.g. Lingers in quiet afterglow, pours a drink, or retreats to personal sanctuary..."
-              className="w-full flex-1 min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed"
+              placeholder="Aftercare habits, immediate rituals, or cool withdrawal..."
+              className={`${textareaClass} flex-1 min-h-[108px]`}
             />
           </div>
 
           <div className="flex flex-col">
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-slate-400">Exit Strategies</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Exit Strategies
+              </label>
               <GenerateSuggestionButton
                 fieldName="exitStrategies"
                 fieldLabel="Exit Strategies"
@@ -529,14 +589,16 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                   layer5Rules: { ...prev.layer5Rules, exitStrategies: val },
                 }));
               }}
-              placeholder="e.g. Invents an urgent commitment or deflects into cynical teasing when vulnerable..."
-              className="w-full flex-1 min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed"
+              placeholder="How they deflect, pivot, or exit when intimacy feels too close..."
+              className={`${textareaClass} flex-1 min-h-[108px]`}
             />
           </div>
 
           <div className="flex flex-col">
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-slate-400">Verbal Limits & Dirty Talk Style</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Verbal Limits &amp; Cadence
+              </label>
               <GenerateSuggestionButton
                 fieldName="verbalLimits"
                 fieldLabel="Verbal Limits & Dirty Talk Style"
@@ -559,16 +621,18 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
                   layer5Rules: { ...prev.layer5Rules, verbalLimits: val },
                 }));
               }}
-              placeholder="e.g. Low commands, teasing questions, never expresses overt romantic dependency..."
-              className="w-full flex-1 min-h-[104px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 leading-relaxed"
+              placeholder="Spoken style, off-limits phrases, dirty talk register..."
+              className={`${textareaClass} flex-1 min-h-[108px]`}
             />
           </div>
         </div>
 
-        {/* Non-Negotiables List */}
-        <div className="pt-2">
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <label className="text-xs font-semibold text-slate-300">Non-Negotiable Rules & Hard Boundaries</label>
+        {/* Non-Negotiable Rules */}
+        <div className="space-y-3 pt-2">
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              Non-Negotiable Rules ({(character.layer5Rules.nonNegotiableRules || []).length})
+            </label>
             <GenerateSuggestionButton
               fieldName="nonNegotiableRule"
               fieldLabel="Non-Negotiable Rule"
@@ -578,39 +642,46 @@ export const Step5Behavior: React.FC<Step5Props> = ({ character, onChange }) => 
               onApply={(val) => setNewNonNegotiable(val)}
             />
           </div>
-          <div className="flex gap-2 mb-2">
+          <div className="flex gap-2">
             <input
               type="text"
               value={newNonNegotiable}
               onChange={(e) => setNewNonNegotiable(e.target.value)}
-              placeholder="e.g. No unscheduled overnight stays unless explicitly agreed in advance..."
-              className="flex-1 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100"
+              placeholder="Add hard boundary or non-negotiable rule..."
+              className={inputClass}
               onKeyDown={(e) => e.key === 'Enter' && addNonNegotiable()}
             />
             <button
+              type="button"
               onClick={addNonNegotiable}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold cursor-pointer"
+              className="px-4 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-zinc-400 dark:hover:border-zinc-600 text-zinc-800 dark:text-zinc-200 text-xs font-semibold cursor-pointer whitespace-nowrap transition-colors"
             >
               Add Rule
             </button>
           </div>
 
-          <div className="space-y-1.5">
-            {(character.layer5Rules.nonNegotiableRules || []).map((rule, i) => (
-              <div key={i} className="flex items-center justify-between p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-200">
-                <span className="flex items-center gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                  {rule}
-                </span>
-                <button onClick={() => removeNonNegotiable(i)} className="text-slate-500 hover:text-rose-400 cursor-pointer">
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
+          {(character.layer5Rules.nonNegotiableRules || []).length > 0 && (
+            <ul className="divide-y divide-zinc-200 dark:divide-zinc-800/90 border-t border-zinc-200 dark:border-zinc-800/90">
+              {(character.layer5Rules.nonNegotiableRules || []).map((rule, i) => (
+                <li
+                  key={i}
+                  className="flex items-center justify-between gap-3 py-2.5 text-xs sm:text-[13px] text-zinc-800 dark:text-zinc-200"
+                >
+                  <span>{rule}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeNonNegotiable(i)}
+                    className="text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer p-1"
+                    aria-label="Remove rule"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      </div>
+      </section>
     </div>
   );
 };
-

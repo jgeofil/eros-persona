@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { CharacterProfile, BackstoryChapter } from '../../types';
-import { BookOpen, Plus, Trash2, Wand2, Tag, Link2, Check, Filter, X } from 'lucide-react';
+import { Plus, Trash2, Wand2, Link2, Check, X, Loader2 } from 'lucide-react';
 import { GenerateSuggestionButton } from '../common/GenerateSuggestionButton';
 
 interface Step6Props {
@@ -18,7 +18,6 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
   const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
-  // Aggregate & count all tags across backstory chapters
   const tagStats = useMemo(() => {
     const counts = new Map<string, { label: string; count: number }>();
     for (const ch of character.backstoryChapters || []) {
@@ -78,7 +77,7 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
       if (additions.length === 0) return {};
       return { tags: [...(prev.tags || []), ...additions] };
     });
-    setSyncMessage('Synced backstory motifs to Step 1 Character Profile Tags & Step 9 System Prompt!');
+    setSyncMessage('Synced backstory motifs to Identity Tags and System Prompt.');
     setTimeout(() => setSyncMessage(null), 3500);
   };
 
@@ -153,27 +152,37 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
     );
   }, [character.backstoryChapters, selectedTagFilter]);
 
+  const inputClass =
+    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3.5 py-2 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 transition-colors';
+
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
-        <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
-          <BookOpen className="w-4 h-4" /> Step 6 of 9
-        </div>
-        <h2 className="text-2xl font-black text-slate-100">Dynamic Backstory Chapter Database</h2>
-        <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-          Store, tag, and organize complex character histories, pivotal formative memories, and erotic turning points that explain their present defenses.
+    <div className="space-y-10 animate-fadeIn">
+      {/* Open Editorial Header */}
+      <div className="pb-6 border-b border-zinc-200 dark:border-zinc-800/90">
+        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+          <span className="font-mono text-rose-600 dark:text-rose-400 mr-1.5 tabular-nums">06</span>
+          World &amp; Prompt
+        </p>
+        <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+          Backstory Memory Archive
+        </h1>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
+          Log pivotal formative scenes, track recurring psychological motifs, and link them directly to the character's identity profile.
         </p>
       </div>
 
-      {/* Add New Chapter Card */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-        <h3 className="text-sm font-bold text-slate-200">Add Backstory Memory Chapter</h3>
+      {/* Add Chapter Composer */}
+      <section className="p-6 rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-5">
+        <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-100">
+          Log New Memory Chapter
+        </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Chapter Title *</label>
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-4">
+          <div className="sm:col-span-8">
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Chapter Title *
+              </label>
               <GenerateSuggestionButton
                 fieldName="backstoryTitle"
                 fieldLabel="Chapter Title"
@@ -188,14 +197,16 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. The Turning Point, Midnight in Berlin, The Awakening"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              placeholder="e.g. The Fall of the House of Vance, Midnight in Berlin"
+              className={inputClass}
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Time Period / Era</label>
+          <div className="sm:col-span-4">
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Time Period / Era
+              </label>
               <GenerateSuggestionButton
                 fieldName="backstoryPeriod"
                 fieldLabel="Time Period / Era"
@@ -210,15 +221,17 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
               type="text"
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              placeholder="e.g. Age 17, College Era, 3 Years Ago"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              placeholder="e.g. Age 17, 3 Years Ago"
+              className={inputClass}
             />
           </div>
         </div>
 
         <div>
-          <div className="flex items-center justify-between gap-1 mb-1">
-            <label className="text-xs font-semibold text-slate-400">Memory Narrative & Event Details *</label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              Memory Narrative *
+            </label>
             <GenerateSuggestionButton
               fieldName="backstoryContent"
               fieldLabel="Memory Narrative"
@@ -233,15 +246,17 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
             rows={4}
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            placeholder="Write the narrative details of this pivotal chapter..."
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50 leading-relaxed"
+            placeholder="Write the formative turning point and what happened..."
+            className={`${inputClass} leading-relaxed`}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Psychological & Erotic Impact</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Psychological &amp; Erotic Impact
+              </label>
               <GenerateSuggestionButton
                 fieldName="backstoryImpact"
                 fieldLabel="Psychological & Erotic Impact"
@@ -256,14 +271,16 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
               type="text"
               value={impact}
               onChange={(e) => setImpact(e.target.value)}
-              placeholder="e.g. Forged their impenetrable emotional shield and obsession with control."
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              placeholder="How this event shaped their defenses or desires..."
+              className={inputClass}
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Psychological Motif Tags (Comma-separated)</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Motif Tags (comma-separated)
+              </label>
               <GenerateSuggestionButton
                 fieldName="backstoryTags"
                 fieldLabel="Backstory Tags"
@@ -278,34 +295,35 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
               type="text"
               value={tagsStr}
               onChange={(e) => setTagsStr(e.target.value)}
-              placeholder="Origin, Trust, Kink, Betrayal"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              placeholder="Origin, Trust, Control, Kink"
+              className={inputClass}
             />
           </div>
         </div>
 
-        <div className="flex justify-end pt-2">
+        <div className="flex justify-end pt-1">
           <button
+            type="button"
             onClick={addChapter}
-            className="flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-md"
+            disabled={!title.trim() || !content.trim()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 disabled:opacity-40 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold transition-colors cursor-pointer"
           >
-            <Plus className="w-4 h-4" />
-            <span>Save Chapter to Database</span>
+            <Plus className="w-3.5 h-3.5" />
+            <span>Save Chapter</span>
           </button>
         </div>
-      </div>
+      </section>
 
-      {/* Psychological Motif & Tag Index */}
+      {/* Interactive Psychological Motif Index */}
       {tagStats.length > 0 && (
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <section className="pt-2 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
-              <h3 className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                <Tag className="w-3.5 h-3.5 text-amber-400" />
-                <span>Psychological Motif & Tag Index ({tagStats.length} unique motifs)</span>
-              </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                Tags count recurring psychological themes across chapters, filter memories below, link to Step 1 Identity Tags, and feed directly into the Step 9 System Prompt.
+              <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
+                Motif Index · {tagStats.length} unique
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                Click a motif to filter chapters, or link motifs directly into Step 1 Identity Tags and Step 9 System Prompt.
               </p>
             </div>
 
@@ -314,173 +332,179 @@ export const Step6Backstory: React.FC<Step6Props> = ({ character, onChange }) =>
                 <button
                   type="button"
                   onClick={() => setSelectedTagFilter(null)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5 text-rose-400" />
+                  <X className="w-3.5 h-3.5" />
                   <span>Clear Filter</span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={syncAllMotifsToProfile}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-950/60 hover:bg-purple-900/70 text-purple-200 text-xs font-semibold border border-purple-500/40 cursor-pointer transition-colors whitespace-nowrap"
-                title="Promote all backstory motif tags into Step 1 Character Profile Tags"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-rose-500/60 text-xs font-medium text-zinc-800 dark:text-zinc-200 cursor-pointer transition-colors whitespace-nowrap"
               >
-                <Link2 className="w-3.5 h-3.5 text-amber-300" />
-                <span>Sync Motifs to Profile Tags</span>
+                <Link2 className="w-3.5 h-3.5 text-rose-500" />
+                <span>Sync All to Profile</span>
               </button>
             </div>
           </div>
 
           {syncMessage && (
-            <div className="p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
-              ✓ {syncMessage}
+            <div className="px-4 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
+              {syncMessage}
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap gap-2">
             {tagStats.map((stat) => {
               const isSelected = selectedTagFilter?.toLowerCase() === stat.label.toLowerCase();
               return (
                 <div
                   key={stat.label}
-                  className={`inline-flex items-center rounded-lg border text-xs transition-all overflow-hidden ${
+                  className={`inline-flex items-center rounded-lg border text-xs overflow-hidden transition-colors ${
                     isSelected
-                      ? 'bg-rose-950/80 border-rose-500/60 text-rose-200'
-                      : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'
+                      ? 'border-zinc-950 bg-zinc-950 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 text-zinc-700 dark:text-zinc-300'
                   }`}
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      setSelectedTagFilter(isSelected ? null : stat.label)
-                    }
-                    title={`Filter chapters by #${stat.label}`}
-                    className="flex items-center gap-1.5 px-2.5 py-1 cursor-pointer hover:text-white"
+                    onClick={() => setSelectedTagFilter(isSelected ? null : stat.label)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 cursor-pointer hover:opacity-80"
                   >
-                    <Filter className="w-3 h-3 text-slate-500" />
-                    <span>#{stat.label}</span>
-                    <span className="px-1.5 py-0.2 rounded bg-slate-800 text-amber-300 font-mono text-[10px] font-bold">
+                    <span className="font-medium">{stat.label}</span>
+                    <span className="font-mono text-[11px] opacity-65 tabular-nums">
                       ×{stat.count}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleLinkTagToProfile(stat.label)}
-                    title={
-                      stat.inProfile
-                        ? 'Linked to Step 1 Character Profile Tags (click to unlink)'
-                        : 'Click to link this motif to Step 1 Character Profile Tags'
-                    }
-                    className={`px-2 py-1 border-l text-[10px] font-bold cursor-pointer transition-colors flex items-center gap-0.5 ${
-                      stat.inProfile
-                        ? 'border-emerald-500/30 bg-emerald-950/50 text-emerald-300 hover:bg-emerald-900/50'
-                        : 'border-slate-800 bg-slate-900/60 text-slate-500 hover:text-purple-300'
+                    title={stat.inProfile ? 'Linked to Profile Tags (click to unlink)' : 'Link to Step 1 Profile Tags'}
+                    className={`px-2 py-1.5 border-l text-[11px] font-medium cursor-pointer transition-colors inline-flex items-center gap-1 ${
+                      isSelected
+                        ? 'border-white/20 dark:border-zinc-900/20'
+                        : stat.inProfile
+                        ? 'border-zinc-200 dark:border-zinc-800 text-emerald-700 dark:text-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30'
+                        : 'border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
                     }`}
                   >
-                    {stat.inProfile ? (
-                      <>
-                        <Check className="w-3 h-3" /> Profile
-                      </>
-                    ) : (
-                      <>
-                        <Link2 className="w-3 h-3" /> Link
-                      </>
-                    )}
+                    {stat.inProfile ? <Check className="w-3 h-3" /> : <Link2 className="w-3 h-3" />}
+                    <span>{stat.inProfile ? 'Linked' : 'Link'}</span>
                   </button>
                 </div>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Chapters Database View */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-200">
-            Stored Backstory Chapters ({filteredChapters.length}
-            {selectedTagFilter ? ` matching #${selectedTagFilter}` : ''})
-          </h3>
+      {/* Chapters Manuscript List */}
+      <section className="pt-8 border-t border-zinc-200 dark:border-zinc-800/90 space-y-2">
+        <div className="flex items-baseline justify-between pb-2">
+          <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
+            Stored Chapters ({filteredChapters.length}
+            {selectedTagFilter ? ` · filtered by ${selectedTagFilter}` : ''})
+          </h2>
         </div>
 
-        {filteredChapters.map((ch) => {
-          const realIndex = character.backstoryChapters.findIndex((c) => c.id === ch.id);
-          return (
-            <div key={ch.id} className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-mono text-rose-400 font-bold bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded">
-                    {ch.period}
-                  </span>
-                  <h4 className="text-sm font-bold text-slate-100">{ch.title}</h4>
-                </div>
+        {filteredChapters.length === 0 ? (
+          <p className="py-8 text-sm text-zinc-400 dark:text-zinc-500">
+            No backstory chapters recorded yet. Add a formative memory above to anchor the character's psychology.
+          </p>
+        ) : (
+          <div className="divide-y divide-zinc-200 dark:divide-zinc-800/90">
+            {filteredChapters.map((ch) => {
+              const realIndex = character.backstoryChapters.findIndex((c) => c.id === ch.id);
+              return (
+                <article key={ch.id} className="py-6 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-baseline gap-2.5">
+                      <span className="font-mono text-xs font-medium text-rose-600 dark:text-rose-400">
+                        {ch.period}
+                      </span>
+                      <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>
+                      <h3 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                        {ch.title}
+                      </h3>
+                    </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => expandWithAI(ch, realIndex)}
-                    disabled={expandingIndex === realIndex}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 text-xs font-medium border border-purple-500/40 cursor-pointer disabled:opacity-50"
-                  >
-                    <Wand2 className="w-3.5 h-3.5 text-amber-300" />
-                    <span>{expandingIndex === realIndex ? 'Expanding...' : 'AI Expand'}</span>
-                  </button>
-
-                  <button
-                    onClick={() => removeChapter(ch.id)}
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-wrap">{ch.content}</p>
-
-              <div className="pt-2 flex flex-col sm:flex-row sm:items-start justify-between gap-3 text-[11px] text-slate-400">
-                <span className="flex-1">
-                  <strong className="text-amber-400">Emotional Impact:</strong> {ch.emotionalImpact}
-                </span>
-
-                <div className="flex flex-wrap gap-1.5 shrink-0 max-w-md justify-end">
-                  {ch.tags.map((t, i) => {
-                    const cleanTag = t.trim().replace(/^#+/, '');
-                    const count = getTagCount(cleanTag);
-                    const linked = isTagInProfile(cleanTag);
-                    const isActiveFilter = selectedTagFilter?.toLowerCase() === cleanTag.toLowerCase();
-                    return (
+                    <div className="flex items-center gap-2 shrink-0">
                       <button
-                        key={i}
                         type="button"
-                        onClick={() =>
-                          setSelectedTagFilter(isActiveFilter ? null : cleanTag)
-                        }
-                        title={`Click to filter chapters by #${cleanTag} (appears in ${count} chapter${count > 1 ? 's' : ''}${linked ? ', linked to Step 1 Profile' : ''})`}
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border cursor-pointer transition-colors ${
-                          isActiveFilter
-                            ? 'bg-rose-950/80 text-rose-200 border-rose-500/50'
-                            : linked
-                            ? 'bg-emerald-950/30 text-emerald-300 border-emerald-500/30 hover:bg-emerald-950/50'
-                            : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
-                        }`}
+                        onClick={() => expandWithAI(ch, realIndex)}
+                        disabled={expandingIndex === realIndex}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-rose-500/60 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        <span>#{cleanTag}</span>
-                        {count > 1 && (
-                          <span className="text-[10px] font-mono text-amber-400 font-bold">
-                            ×{count}
-                          </span>
+                        {expandingIndex === realIndex ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-500" />
+                        ) : (
+                          <Wand2 className="w-3.5 h-3.5 text-rose-500" />
                         )}
-                        {linked && <Link2 className="w-2.5 h-2.5 text-emerald-400" />}
+                        <span>{expandingIndex === realIndex ? 'Expanding...' : 'Expand'}</span>
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeChapter(ch.id)}
+                        className="p-1.5 rounded-md text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                        aria-label="Delete chapter"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap max-w-3xl">
+                    {ch.content}
+                  </p>
+
+                  <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <span>
+                      <strong className="font-medium text-zinc-800 dark:text-zinc-200">Impact:</strong>{' '}
+                      {ch.emotionalImpact}
+                    </span>
+
+                    {ch.tags && ch.tags.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {ch.tags.map((t, i) => {
+                          const cleanTag = t.trim().replace(/^#+/, '');
+                          const count = getTagCount(cleanTag);
+                          const linked = isTagInProfile(cleanTag);
+                          const isActiveFilter = selectedTagFilter?.toLowerCase() === cleanTag.toLowerCase();
+                          return (
+                            <React.Fragment key={i}>
+                              {i > 0 && <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>}
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTagFilter(isActiveFilter ? null : cleanTag)}
+                                className={`inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                                  isActiveFilter
+                                    ? 'text-rose-600 dark:text-rose-400 font-semibold'
+                                    : linked
+                                    ? 'text-emerald-700 dark:text-emerald-400 hover:underline'
+                                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100'
+                                }`}
+                              >
+                                <span>{cleanTag}</span>
+                                {count > 1 && (
+                                  <span className="font-mono text-[11px] tabular-nums opacity-70">
+                                    ×{count}
+                                  </span>
+                                )}
+                              </button>
+                            </React.Fragment>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 };
-

@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { CharacterProfile } from '../../types';
 import { generateSystemPrompt } from '../../utils/promptGenerator';
-import { FileCode2, Copy, Check, Download, Wand2, RefreshCw } from 'lucide-react';
+import { Copy, Check, Download, Wand2, RefreshCw, Loader2 } from 'lucide-react';
 import { GenerateSuggestionButton } from '../common/GenerateSuggestionButton';
 
 interface Step9Props {
@@ -13,7 +13,6 @@ export const Step9SystemPrompt: React.FC<Step9Props> = ({ character, onChange })
   const [copied, setCopied] = useState(false);
   const [loadingAI, setLoadingAI] = useState(false);
 
-  // Auto-generate if customSystemPrompt is empty
   useEffect(() => {
     if (!character.customSystemPrompt) {
       const generated = generateSystemPrompt(character);
@@ -59,7 +58,7 @@ export const Step9SystemPrompt: React.FC<Step9Props> = ({ character, onChange })
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${character.name.toLowerCase().replace(/\s+/g, '_')}_system_prompt.md`;
+    a.download = `${(character.name || 'character').toLowerCase().replace(/\s+/g, '_')}_system_prompt.md`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -70,53 +69,69 @@ export const Step9SystemPrompt: React.FC<Step9Props> = ({ character, onChange })
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${character.name.toLowerCase().replace(/\s+/g, '_')}_character_card.json`;
+    a.download = `${(character.name || 'character').toLowerCase().replace(/\s+/g, '_')}_character_card.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
+  const promptMetrics = useMemo(() => {
+    const text = character.customSystemPrompt || '';
+    const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+    const chars = text.length;
+    const estTokens = Math.ceil(chars / 4);
+    return { words, chars, estTokens };
+  }, [character.customSystemPrompt]);
+
   return (
     <div className="space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Open Editorial Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-zinc-800/90">
         <div>
-          <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
-            <FileCode2 className="w-4 h-4" /> Step 9 of 9
-          </div>
-          <h2 className="text-2xl font-black text-slate-100">System Prompt & Roleplay Export</h2>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Complete ready-to-use System Prompt for AI roleplay and creative writing. Preserves 5-layer psychological tension, Dual Control brakes, and oscillation rules.
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+            <span className="font-mono text-rose-600 dark:text-rose-400 mr-1.5 tabular-nums">09</span>
+            World &amp; Prompt
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            System Prompt &amp; Export
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
+            Synthesized roleplay specification combining identity, Dual Control brakes, oscillation switches, backstory motifs, and the 15-dimension matrix.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
           <button
+            type="button"
             onClick={handleRegenerate}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer"
-            title="Re-build prompt from raw character attributes"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-zinc-400 dark:hover:border-zinc-600 text-zinc-700 dark:text-zinc-300 text-xs font-medium cursor-pointer transition-colors whitespace-nowrap"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-slate-400" />
-            <span>Rebuild Prompt</span>
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Rebuild</span>
           </button>
 
           <button
+            type="button"
             onClick={handleAIRefine}
             disabled={loadingAI}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white text-xs font-bold cursor-pointer disabled:opacity-50 shadow-md"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-rose-500/60 text-zinc-800 dark:text-zinc-200 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50 whitespace-nowrap"
           >
-            <Wand2 className="w-3.5 h-3.5 text-amber-300" />
-            <span>{loadingAI ? 'Refining...' : 'AI Refine with Gemini'}</span>
+            {loadingAI ? (
+              <Loader2 className="w-3.5 h-3.5 text-rose-500 animate-spin" />
+            ) : (
+              <Wand2 className="w-3.5 h-3.5 text-rose-500" />
+            )}
+            <span>{loadingAI ? 'Refining...' : 'Refine with AI'}</span>
           </button>
         </div>
       </div>
 
-      {/* Main Prompt Box & Toolbar */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div className="flex items-center gap-3">
-            <h3 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-              System Prompt Output for {character.name}
-            </h3>
+      {/* Prompt Studio Editor */}
+      <section className="rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+        <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3 bg-zinc-50/70 dark:bg-zinc-950/50">
+          <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400 font-mono tabular-nums">
+            <span>{promptMetrics.words.toLocaleString()} words</span>
+            <span className="text-zinc-300 dark:text-zinc-700" aria-hidden="true">·</span>
+            <span>~{promptMetrics.estTokens.toLocaleString()} tokens</span>
             <GenerateSuggestionButton
               fieldName="customSystemPrompt"
               fieldLabel="System Prompt"
@@ -130,39 +145,41 @@ export const Step9SystemPrompt: React.FC<Step9Props> = ({ character, onChange })
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={handleCopy}
-              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold cursor-pointer transition-colors shadow"
-            >
-              {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              <span>{copied ? 'Copied to Clipboard!' : 'Copy Prompt'}</span>
-            </button>
-
-            <button
+              type="button"
               onClick={handleDownloadMarkdown}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Download .md</span>
+              <Download className="w-3.5 h-3.5" />
+              <span>.md</span>
             </button>
 
             <button
+              type="button"
               onClick={handleDownloadJSON}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-medium cursor-pointer transition-colors"
             >
-              <Download className="w-3.5 h-3.5 text-sky-400" />
-              <span>Download .json Card</span>
+              <Download className="w-3.5 h-3.5" />
+              <span>.json</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold cursor-pointer transition-colors"
+            >
+              {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copied ? 'Copied' : 'Copy Prompt'}</span>
             </button>
           </div>
         </div>
 
-        {/* Textarea Editor */}
         <textarea
-          rows={22}
+          rows={24}
           value={character.customSystemPrompt}
           onChange={(e) => onChange({ customSystemPrompt: e.target.value })}
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs font-mono text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/50 leading-relaxed"
+          className="w-full bg-transparent p-5 text-[13px] font-mono text-zinc-800 dark:text-zinc-200 focus:outline-none leading-relaxed resize-y"
         />
-      </div>
+      </section>
     </div>
   );
 };

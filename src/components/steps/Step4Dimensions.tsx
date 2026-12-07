@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CharacterProfile, SexualityDimensionsMap, DimensionItem } from '../../types';
-import { BarChart2, Wand2 } from 'lucide-react';
+import { Sparkles, Loader2 } from 'lucide-react';
 import { GenerateSuggestionButton } from '../common/GenerateSuggestionButton';
 import { filterCharacterForStep } from '../../utils/aiContextFilter';
 
@@ -134,55 +134,86 @@ export const Step4Dimensions: React.FC<Step4Props> = ({ character, onChange }) =
     }
   };
 
-  const dimensionsList = Object.values(character.sexualityDimensions || {});
+  const dimensionsList: DimensionItem[] = Object.values(
+    character.sexualityDimensions || {}
+  ) as DimensionItem[];
+
+  // Compute SVG 15-axis polar chart geometry
+  const cx = 190;
+  const cy = 190;
+  const maxR = 132;
+  const count = dimensionsList.length || 15;
+  const polygonPoints = dimensionsList
+    .map((dim, idx) => {
+      const angle = (Math.PI * 2 * idx) / count - Math.PI / 2;
+      const r = (Math.max(0, Math.min(10, dim.score)) / 10) * maxR;
+      const x = cx + r * Math.cos(angle);
+      const y = cy + r * Math.sin(angle);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(' ');
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-10 animate-fadeIn">
+      {/* Open Editorial Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-zinc-800/90">
         <div>
-          <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
-            <BarChart2 className="w-4 h-4" /> Step 4 of 9
-          </div>
-          <h2 className="text-2xl font-black text-slate-100">15-Dimension Sexuality Profiling Matrix</h2>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            A tight, comprehensive profile spanning motivational signatures, desire patterns, approach/avoidance balance, control themes, and values alignment. Each dimension scales from 0 (Trait A) to 10 (Trait B).
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+            <span className="font-mono text-rose-600 dark:text-rose-400 mr-1.5 tabular-nums">04</span>
+            Psychological Engine
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            15-Dimension Sexuality Matrix
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
+            Calibrate fifteen bipolar axes from 0 to 10 across motivation, desire rhythm, control themes, shame signals, and boundary alignment.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={generateWithAI}
-            disabled={loadingAI}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white text-xs font-bold transition-all cursor-pointer shadow-md disabled:opacity-50"
-          >
-            <Wand2 className="w-4 h-4 text-amber-300" />
-            <span>{loadingAI ? 'AI Generating...' : 'Auto-Fill with Gemini'}</span>
-          </button>
-
-          <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <div className="flex flex-wrap items-center gap-2 self-start md:self-auto">
+          <div className="inline-flex items-center p-1 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800">
             <button
+              type="button"
               onClick={() => setActiveTab('editor')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                activeTab === 'editor' ? 'bg-slate-800 text-slate-100' : 'text-slate-400 hover:text-slate-200'
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'editor'
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-xs'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
-              Sliders & Editor
+              Editor
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('radar')}
-              className={`px-3 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
-                activeTab === 'radar' ? 'bg-slate-800 text-slate-100' : 'text-slate-400 hover:text-slate-200'
+              className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                activeTab === 'radar'
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-950 dark:text-zinc-50 shadow-xs'
+                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
-              Visual Breakdown
+              Visual Profile
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={generateWithAI}
+            disabled={loadingAI}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-rose-500/60 text-zinc-800 dark:text-zinc-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+          >
+            {loadingAI ? (
+              <Loader2 className="w-3.5 h-3.5 text-rose-500 animate-spin" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+            )}
+            <span>{loadingAI ? 'Generating...' : 'Auto-Fill Matrix'}</span>
+          </button>
         </div>
       </div>
 
       {activeTab === 'editor' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-8">
           {dimensionsList.map((item: DimensionItem) => {
             const key = item.key as keyof SexualityDimensionsMap;
             const extremes = DIMENSION_EXTREMES[key] || {
@@ -190,21 +221,29 @@ export const Step4Dimensions: React.FC<Step4Props> = ({ character, onChange }) =
               maxLabel: item.maxLabel || 'High / Dominant',
             };
             return (
-              <div key={item.key} className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold text-slate-200">{item.label}</h3>
-                  <span className="text-xs font-mono font-bold text-rose-400 bg-rose-500/10 border border-rose-500/30 px-2 py-0.5 rounded-md">
+              <div
+                key={item.key}
+                className="pb-7 border-b border-zinc-200/80 dark:border-zinc-800/80 space-y-3"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-100">
+                    {item.label}
+                  </h2>
+                  <span className="font-mono text-sm font-semibold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">
                     {item.score}/10
                   </span>
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-medium">
-                    <span className="text-sky-300/90 bg-sky-950/50 border border-sky-500/20 px-2 py-0.5 rounded">
-                      0 = {extremes.minLabel}
+                {/* Unboxed Bipolar Pole Definitions + Sleek Slider */}
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-4 text-[11px] leading-snug">
+                    <span className="text-zinc-500 dark:text-zinc-400">
+                      <span className="font-mono font-semibold text-zinc-800 dark:text-zinc-200 mr-1">0</span>
+                      {extremes.minLabel}
                     </span>
-                    <span className="text-rose-300/90 bg-rose-950/50 border border-rose-500/20 px-2 py-0.5 rounded text-right">
-                      10 = {extremes.maxLabel}
+                    <span className="text-zinc-500 dark:text-zinc-400 text-right">
+                      {extremes.maxLabel}
+                      <span className="font-mono font-semibold text-rose-600 dark:text-rose-400 ml-1">10</span>
                     </span>
                   </div>
 
@@ -214,30 +253,33 @@ export const Step4Dimensions: React.FC<Step4Props> = ({ character, onChange }) =
                     max="10"
                     value={item.score}
                     onChange={(e) => updateDimension(key, 'score', Number(e.target.value))}
-                    className="w-full accent-rose-500 cursor-pointer"
+                    className="w-full"
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-1 pt-1">
-                  <span className="text-[11px] font-medium text-slate-400">Behavioral Expression</span>
-                  <GenerateSuggestionButton
-                    fieldName={`dimension_${key}`}
-                    fieldLabel={item.label}
-                    currentValue={item.description}
-                    character={character}
-                    step={4}
-                    context={`15-Dimension Sexuality Profile: ${item.label} (Score: ${item.score}/10 where 0 = "${extremes.minLabel}" and 10 = "${extremes.maxLabel}")`}
-                    onApply={(val) => updateDimension(key, 'description', val)}
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                      Behavioral Expression
+                    </label>
+                    <GenerateSuggestionButton
+                      fieldName={`dimension_${key}`}
+                      fieldLabel={item.label}
+                      currentValue={item.description}
+                      character={character}
+                      step={4}
+                      context={`15-Dimension Sexuality Profile: ${item.label} (Score: ${item.score}/10 where 0 = "${extremes.minLabel}" and 10 = "${extremes.maxLabel}")`}
+                      onApply={(val) => updateDimension(key, 'description', val)}
+                    />
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={item.description}
+                    onChange={(e) => updateDimension(key, 'description', e.target.value)}
+                    placeholder="How this dimension expresses itself in behavior..."
+                    className="w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3 text-xs sm:text-[13px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 leading-relaxed transition-colors"
                   />
                 </div>
-
-                <textarea
-                  rows={3}
-                  value={item.description}
-                  onChange={(e) => updateDimension(key, 'description', e.target.value)}
-                  placeholder="Describe how this dimension manifests in the character's behavior..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500/50 leading-relaxed"
-                />
               </div>
             );
           })}
@@ -245,34 +287,137 @@ export const Step4Dimensions: React.FC<Step4Props> = ({ character, onChange }) =
       )}
 
       {activeTab === 'radar' && (
-        <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-6">
-          <h3 className="text-sm font-bold text-slate-200 border-b border-slate-800 pb-3">
-            15-Dimension Visual Intensity Bars
-          </h3>
-          <div className="space-y-4">
+        <div className="space-y-10">
+          {/* Polar Radar Overview */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center p-6 rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
+            <div className="lg:col-span-6 flex items-center justify-center">
+              <svg
+                viewBox="0 0 380 380"
+                className="w-full max-w-[340px] h-auto text-zinc-300 dark:text-zinc-700"
+                role="img"
+                aria-label="15-Dimension Sexuality Polar Chart"
+              >
+                {[2, 4, 6, 8, 10].map((ring) => (
+                  <circle
+                    key={ring}
+                    cx={cx}
+                    cy={cy}
+                    r={(ring / 10) * maxR}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={ring === 10 ? 1 : 0.75}
+                    strokeDasharray={ring === 10 ? undefined : '2 3'}
+                    opacity={ring === 10 ? 0.65 : 0.45}
+                  />
+                ))}
+
+                {dimensionsList.map((dim, idx) => {
+                  const angle = (Math.PI * 2 * idx) / count - Math.PI / 2;
+                  const x2 = cx + maxR * Math.cos(angle);
+                  const y2 = cy + maxR * Math.sin(angle);
+                  const lx = cx + (maxR + 18) * Math.cos(angle);
+                  const ly = cy + (maxR + 18) * Math.sin(angle);
+                  return (
+                    <g key={dim.key}>
+                      <line
+                        x1={cx}
+                        y1={cy}
+                        x2={x2}
+                        y2={y2}
+                        stroke="currentColor"
+                        strokeWidth={0.75}
+                        opacity={0.4}
+                      />
+                      <text
+                        x={lx}
+                        y={ly}
+                        textAnchor="middle"
+                        dominantBaseline="central"
+                        className="fill-zinc-500 dark:fill-zinc-400 font-mono text-[10px] font-medium"
+                      >
+                        {String(idx + 1).padStart(2, '0')}
+                      </text>
+                    </g>
+                  );
+                })}
+
+                <polygon
+                  points={polygonPoints}
+                  fill="rgba(225, 29, 72, 0.14)"
+                  stroke="#e11d48"
+                  strokeWidth="2"
+                />
+
+                {dimensionsList.map((dim, idx) => {
+                  const angle = (Math.PI * 2 * idx) / count - Math.PI / 2;
+                  const r = (Math.max(0, Math.min(10, dim.score)) / 10) * maxR;
+                  const x = cx + r * Math.cos(angle);
+                  const y = cy + r * Math.sin(angle);
+                  return <circle key={dim.key} cx={x} cy={y} r={3} fill="#e11d48" />;
+                })}
+              </svg>
+            </div>
+
+            <div className="lg:col-span-6 space-y-3">
+              <h2 className="font-display text-lg font-semibold text-zinc-950 dark:text-zinc-50">
+                Polar Signature
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                Each spoke corresponds to its numbered axis below (01–15), mapping the character's balance between restraint and intensity at a glance.
+              </p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+                {dimensionsList
+                  .slice()
+                  .sort((a, b) => b.score - a.score)
+                  .slice(0, 6)
+                  .map((dim) => (
+                    <div key={dim.key} className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="text-zinc-600 dark:text-zinc-400 truncate">
+                        {dim.label.replace(/^\d+\.\s*/, '')}
+                      </span>
+                      <span className="font-mono font-semibold text-rose-600 dark:text-rose-400 tabular-nums shrink-0">
+                        {dim.score}
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Clean Horizontal Breakdown Table */}
+          <div className="divide-y divide-zinc-200 dark:divide-zinc-800/90">
             {dimensionsList.map((item: DimensionItem) => {
               const key = item.key as keyof SexualityDimensionsMap;
-              const extremes = DIMENSION_EXTREMES[key] || {
-                minLabel: 'Low',
-                maxLabel: 'High',
-              };
+              const extremes = DIMENSION_EXTREMES[key] || { minLabel: 'Low', maxLabel: 'High' };
               return (
-                <div key={item.key} className="space-y-1.5">
-                  <div className="flex justify-between text-xs font-medium text-slate-200">
-                    <span>{item.label}</span>
-                    <span className="font-mono text-rose-400 font-bold">{item.score}/10</span>
+                <div key={item.key} className="py-4 space-y-2">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                      {item.label}
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
+                      {item.score}/10
+                    </span>
                   </div>
-                  <div className="flex justify-between text-[10px] text-slate-500">
-                    <span>0 = {extremes.minLabel}</span>
-                    <span>10 = {extremes.maxLabel}</span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] text-zinc-400 dark:text-zinc-500 w-40 truncate hidden sm:inline">
+                      0 · {extremes.minLabel}
+                    </span>
+                    <div className="flex-1 h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-rose-600 dark:bg-rose-500 rounded-full transition-all duration-300"
+                        style={{ width: `${(item.score / 10) * 100}%` }}
+                      />
+                    </div>
+                    <span className="text-[11px] text-zinc-400 dark:text-zinc-500 w-40 truncate text-right hidden sm:inline">
+                      {extremes.maxLabel} · 10
+                    </span>
                   </div>
-                  <div className="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
-                    <div
-                      className="h-full bg-gradient-to-r from-sky-500 via-purple-500 to-rose-500 rounded-full transition-all duration-500"
-                      style={{ width: `${(item.score / 10) * 100}%` }}
-                    />
-                  </div>
-                  <p className="text-[11px] text-slate-400 line-clamp-2">{item.description}</p>
+                  {item.description && (
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                      {item.description}
+                    </p>
+                  )}
                 </div>
               );
             })}
@@ -282,4 +427,3 @@ export const Step4Dimensions: React.FC<Step4Props> = ({ character, onChange }) =
     </div>
   );
 };
-

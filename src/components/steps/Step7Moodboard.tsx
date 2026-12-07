@@ -28,7 +28,6 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
   const [isGeneratingImage, setIsGeneratingImage] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Auto-clean any legacy corrupted raw-JSON quote cards from previous sessions
   useEffect(() => {
     const hasCorruptedJsonQuote = character.moodboard.some(
       (item) =>
@@ -62,7 +61,6 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
       value: value.trim(),
       label: label.trim(),
     };
-
     onChange((prev) => ({ moodboard: [...prev.moodboard, newItem] }));
     setValue('');
     setLabel('');
@@ -93,7 +91,7 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
   const handleGenerateImageAsset = async () => {
     setIsGeneratingImage(true);
     try {
-      const targetLabel = label.trim() || `${character.name || 'Character'} Sensory Visual`;
+      const targetLabel = label.trim() || `${character.name || 'Character'} Sensory Study`;
       const res = await fetch('/api/gemini/generate-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -101,7 +99,7 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
           mode: 'moodboard',
           label: targetLabel,
           character,
-          prompt: `Atmospheric, moody sensory still-life or visual detail representing "${targetLabel}" for ${character.name}. Style: ${character.styleAesthetic || 'cinematic dark luxury'}.`,
+          prompt: `Atmospheric, moody sensory still-life or visual detail representing "${targetLabel}" for ${character.name}. Style: ${character.styleAesthetic || 'cinematic editorial'}.`,
         }),
       });
       const data = await res.json();
@@ -167,7 +165,6 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
               const itemType: MoodboardItem['type'] = ['color', 'texture', 'scent', 'quote', 'image'].includes(raw?.type)
                 ? raw.type
                 : 'quote';
-              // Skip external unsplash URLs if any slipped through
               if (itemType === 'image' && String(raw?.value || '').includes('unsplash.com')) {
                 return;
               }
@@ -182,7 +179,6 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
             });
           }
         } catch {
-          // Fallback if response wasn't a JSON array
           const cleanText = String(data.result).replace(/^["']+|["']+$/g, '').trim();
           if (cleanText && !cleanText.startsWith('[')) {
             newItems.push({
@@ -211,85 +207,99 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
     .map((m) => `[${m.type.toUpperCase()}] ${m.label}: ${m.type === 'image' ? '(visual)' : m.value}`)
     .join(' | ');
 
-  const getTypeBadgeMeta = (itemType: MoodboardItem['type']) => {
+  const getTypeStyle = (itemType: MoodboardItem['type']) => {
     switch (itemType) {
       case 'quote':
         return {
-          icon: <Quote className="w-3.5 h-3.5 text-purple-400" />,
-          badgeClass: 'text-purple-300 bg-purple-500/15 border-purple-500/30',
-          label: 'QUOTE',
+          icon: <Quote className="w-3.5 h-3.5 text-violet-600 dark:text-violet-400" />,
+          textClass: 'text-violet-700 dark:text-violet-400',
+          surfaceClass: 'bg-violet-50/70 dark:bg-violet-950/25 border-violet-200/80 dark:border-violet-800/60',
+          label: 'Quote',
         };
       case 'texture':
         return {
-          icon: <Layers className="w-3.5 h-3.5 text-amber-400" />,
-          badgeClass: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
-          label: 'TEXTURE',
+          icon: <Layers className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />,
+          textClass: 'text-amber-700 dark:text-amber-400',
+          surfaceClass: 'bg-amber-50/70 dark:bg-amber-950/25 border-amber-200/80 dark:border-amber-800/60',
+          label: 'Texture',
         };
       case 'scent':
         return {
-          icon: <Wind className="w-3.5 h-3.5 text-emerald-400" />,
-          badgeClass: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
-          label: 'SCENT',
+          icon: <Wind className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />,
+          textClass: 'text-emerald-700 dark:text-emerald-400',
+          surfaceClass: 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200/80 dark:border-emerald-800/60',
+          label: 'Scent',
         };
       case 'color':
         return {
-          icon: <Palette className="w-3.5 h-3.5 text-rose-400" />,
-          badgeClass: 'text-rose-300 bg-rose-500/15 border-rose-500/30',
-          label: 'COLOR',
+          icon: <Palette className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />,
+          textClass: 'text-rose-700 dark:text-rose-400',
+          surfaceClass: '',
+          label: 'Color',
         };
       case 'image':
       default:
         return {
-          icon: <ImageIcon className="w-3.5 h-3.5 text-sky-400" />,
-          badgeClass: 'text-sky-300 bg-sky-500/15 border-sky-500/30',
-          label: 'IMAGE',
+          icon: <ImageIcon className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />,
+          textClass: 'text-sky-700 dark:text-sky-400',
+          surfaceClass: '',
+          label: 'Visual',
         };
     }
   };
 
+  const inputClass =
+    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs sm:text-[13px] text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 transition-colors';
+
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="space-y-10 animate-fadeIn">
+      {/* Open Editorial Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-zinc-800/90">
         <div>
-          <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
-            <ImageIcon className="w-4 h-4" /> Step 7 of 9
-          </div>
-          <h2 className="text-2xl font-black text-slate-100">Visual & Sensory Mood Boarding Canvas</h2>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
-            Curate generated visual aesthetics, distinct color swatches, tactile textures, aromatic scent notes, and defining quotes into an intuitive sensory collage.
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+            <span className="font-mono text-rose-600 dark:text-rose-400 mr-1.5 tabular-nums">07</span>
+            World &amp; Prompt
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Visual &amp; Sensory Mood Board
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
+            Assemble generated visuals, color palettes, tactile textures, olfactory notes, and signature mottos into a cohesive sensory reference.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={suggestWithAI}
           disabled={isSuggesting}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 disabled:opacity-50 text-purple-300 text-xs font-bold border border-purple-500/40 cursor-pointer shadow-md self-start md:self-auto"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-rose-500/60 text-zinc-800 dark:text-zinc-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap self-start sm:self-auto"
         >
           {isSuggesting ? (
-            <Loader2 className="w-4 h-4 text-purple-300 animate-spin" />
+            <Loader2 className="w-3.5 h-3.5 text-rose-500 animate-spin" />
           ) : (
-            <Wand2 className="w-4 h-4 text-amber-300" />
+            <Wand2 className="w-3.5 h-3.5 text-rose-500" />
           )}
-          <span>{isSuggesting ? 'Generating Sensory Assets...' : 'AI Moodboard Suggestions'}</span>
+          <span>{isSuggesting ? 'Curating Assets...' : 'Suggest Moodboard Set'}</span>
         </button>
       </div>
 
-      {/* Add Item Form */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+      {/* Add Asset Composer */}
+      <section className="p-6 rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-slate-200">Add Mood Board Asset</h3>
-          <div className="flex items-center gap-2 text-[11px] text-slate-400">
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20">
+          <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-100">
+            Add Sensory Asset
+          </h2>
+          <div className="flex items-center gap-3 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <span className="inline-flex items-center gap-1 text-violet-600 dark:text-violet-400">
               <Quote className="w-3 h-3" /> Quote
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
               <Layers className="w-3 h-3" /> Texture
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
               <Wind className="w-3 h-3" /> Scent
             </span>
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/20">
+            <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
               <Palette className="w-3 h-3" /> Color
             </span>
           </div>
@@ -297,34 +307,38 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label className="text-xs font-semibold text-slate-400 block mb-1">Asset Type</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1.5">
+              Asset Type
+            </label>
             <select
               value={type}
               onChange={(e) => {
                 setType(e.target.value as MoodboardItem['type']);
                 setValue('');
               }}
-              className="w-full bg-slate-950 border border-slate-800 text-xs text-slate-200 rounded-lg px-3 py-2"
+              className={inputClass}
             >
-              <option value="image">Visual Artwork (Upload or AI Generate)</option>
-              <option value="color">Color Swatch (Hex Code)</option>
-              <option value="texture">Tactile Texture (Physical Feel)</option>
-              <option value="scent">Aromatic Scent Note (Olfactory)</option>
-              <option value="quote">Erotic Quote / Character Motto</option>
+              <option value="image">Visual Artwork (Upload / AI)</option>
+              <option value="color">Color Swatch (Hex)</option>
+              <option value="texture">Tactile Texture</option>
+              <option value="scent">Olfactory Scent Note</option>
+              <option value="quote">Quote / Motto</option>
             </select>
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Label / Title *</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Title *
+              </label>
               <GenerateSuggestionButton
                 fieldName="moodboardLabel"
                 fieldLabel="Asset Label"
                 currentValue={label}
                 character={character}
                 step={7}
-                context={`Moodboard item of type '${type}'. Existing items on moodboard (DO NOT REPEAT THESE): ${existingSummary}`}
-                prompt={`Invent a fresh, evocative 2-4 word title for a '${type}' moodboard card that is completely different from existing labels (${existingSummary || 'none'}).`}
+                context={`Moodboard item of type '${type}'. Existing items (DO NOT REPEAT): ${existingSummary}`}
+                prompt={`Invent a fresh, evocative 2-4 word title for a '${type}' moodboard card completely distinct from (${existingSummary || 'none'}).`}
                 onApply={(val) => setLabel(val.replace(/^["']+|["']+$/g, ''))}
               />
             </div>
@@ -333,18 +347,14 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g. Oxidized Copper & Velvet"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              className={inputClass}
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">
-                {type === 'image'
-                  ? 'Image Source (Upload, Generate, or URL) *'
-                  : type === 'color'
-                  ? 'Hex Color Swatch *'
-                  : 'Sensory / Quote Text *'}
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                {type === 'image' ? 'Image Source *' : type === 'color' ? 'Hex Swatch *' : 'Sensory Detail *'}
               </label>
               <GenerateSuggestionButton
                 fieldName="moodboardValue"
@@ -352,17 +362,17 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
                 currentValue={value}
                 character={character}
                 step={7}
-                context={`Moodboard value for type: '${type}', label: '${label}'. Existing items (MUST BE DISTINCT FROM THESE): ${existingSummary}`}
+                context={`Moodboard value for type: '${type}', label: '${label}'. Existing items (MUST BE DISTINCT): ${existingSummary}`}
                 prompt={
                   type === 'image'
                     ? `Generate a bespoke visual artwork for "${label || character.name}".`
                     : type === 'color'
-                    ? `Provide ONLY a 6-digit hex color code (e.g. #7f1d1d, #b45309, #064e3b, #4c1d95) matching "${label || 'this character'}". Do NOT use dark slate/grey (#1e293b, #292d3b, #2d323f) or repeat existing colors (${existingSummary}).`
+                    ? `Provide ONLY a 6-digit hex color code (e.g. #7f1d1d, #b45309, #064e3b, #4c1d95) matching "${label || 'this character'}". Do NOT use dark slate/grey or repeat existing colors (${existingSummary}).`
                     : type === 'quote'
-                    ? `Provide a memorable, provocative 1-sentence character quote or motto for "${label || character.name}" without wrapping quotation marks. Avoid repeating existing quotes.`
+                    ? `Provide a memorable 1-sentence quote or motto for "${label || character.name}" without wrapping quotes. Avoid repeating existing quotes.`
                     : type === 'scent'
-                    ? `Provide a vivid 1-sentence olfactory scent blend for "${label || character.name}" that explores new notes not already used in (${existingSummary}).`
-                    : `Provide a vivid 1-sentence tactile texture description for "${label || character.name}" that avoids repeating materials already in (${existingSummary}).`
+                    ? `Provide a vivid 1-sentence scent blend for "${label || character.name}" distinct from (${existingSummary}).`
+                    : `Provide a vivid 1-sentence tactile texture description for "${label || character.name}" distinct from (${existingSummary}).`
                 }
                 onApply={(val) => setValue(val.replace(/^["']+|["']+$/g, ''))}
               />
@@ -372,17 +382,17 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={/^#[0-9a-fA-F]{6}$/.test(value.trim()) ? value.trim() : '#881337'}
+                  value={/^#[0-9a-fA-F]{6}$/.test(value.trim()) ? value.trim() : '#9f1239'}
                   onChange={(e) => setValue(e.target.value)}
-                  className="w-9 h-9 rounded-lg bg-slate-950 border border-slate-800 cursor-pointer p-0.5 shrink-0"
-                  title="Pick color swatch"
+                  className="w-9 h-9 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 cursor-pointer p-0.5 shrink-0"
+                  title="Choose hex color"
                 />
                 <input
                   type="text"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
-                  placeholder="#881337"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs font-mono text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+                  placeholder="#9f1239"
+                  className={`${inputClass} font-mono`}
                 />
               </div>
             ) : (
@@ -390,16 +400,15 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
                 type="text"
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
-                placeholder={type === 'image' ? 'Upload or generate an image below, or paste data/image URL' : 'Enter sensory description or quote...'}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+                placeholder={type === 'image' ? 'Upload or generate below, or paste image URL...' : 'Enter sensory description or quote...'}
+                className={inputClass}
               />
             )}
           </div>
         </div>
 
-        {/* Image Upload & AI Generation Bar */}
-        {type === 'image' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+          {type === 'image' ? (
             <div className="flex flex-wrap items-center gap-2">
               <input
                 ref={fileInputRef}
@@ -411,147 +420,139 @@ export const Step7Moodboard: React.FC<Step7Props> = ({ character, onChange }) =>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer transition-colors"
               >
-                <Upload className="w-3.5 h-3.5 text-sky-400" />
-                <span>Upload Image File</span>
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload File</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleGenerateImageAsset}
                 disabled={isGeneratingImage}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600/20 hover:bg-purple-600/30 disabled:opacity-50 text-purple-300 text-xs font-semibold border border-purple-500/40 cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-rose-500/60 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer transition-colors disabled:opacity-50"
               >
                 {isGeneratingImage ? (
-                  <Loader2 className="w-3.5 h-3.5 text-purple-300 animate-spin" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-500" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <Sparkles className="w-3.5 h-3.5 text-rose-500" />
                 )}
-                <span>{isGeneratingImage ? 'Generating Artwork...' : 'Generate AI Visual'}</span>
+                <span>{isGeneratingImage ? 'Generating...' : 'Generate Visual'}</span>
               </button>
 
               {value && value.startsWith('data:image') && (
-                <span className="text-[11px] text-emerald-400 font-medium">
-                  ✓ Visual asset ready to add
+                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                  Visual ready
                 </span>
               )}
             </div>
+          ) : (
+            <div />
+          )}
 
-            <button
-              onClick={addItem}
-              disabled={!value.trim() || !label.trim()}
-              className="flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-md"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Asset to Moodboard</span>
-            </button>
-          </div>
-        )}
+          <button
+            type="button"
+            onClick={addItem}
+            disabled={!value.trim() || !label.trim()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 disabled:opacity-40 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Asset</span>
+          </button>
+        </div>
+      </section>
 
-        {type !== 'image' && (
-          <div className="flex justify-end pt-2">
-            <button
-              onClick={addItem}
-              disabled={!value.trim() || !label.trim()}
-              className="flex items-center gap-1.5 px-4 py-2 bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-md"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Asset to Moodboard</span>
-            </button>
-          </div>
-        )}
-      </div>
+      {/* Gallery Grid */}
+      {character.moodboard.length === 0 ? (
+        <p className="py-10 text-sm text-zinc-400 dark:text-zinc-500 text-center">
+          Your sensory mood board is empty. Add an asset above or curate a starter set with AI.
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {character.moodboard.map((item) => {
+            const style = getTypeStyle(item.type);
+            const cleanQuote = item.value.replace(/^["']+|["']+$/g, '');
 
-      {/* Moodboard Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {character.moodboard.map((item) => {
-          const badge = getTypeBadgeMeta(item.type);
-          const cleanQuote = item.value.replace(/^["']+|["']+$/g, '');
-
-          return (
-            <div
-              key={item.id}
-              className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col justify-between shadow-xl relative group"
-            >
-              <button
-                onClick={() => removeItem(item.id)}
-                className="absolute top-3 right-3 p-1.5 rounded-lg bg-slate-950/80 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border border-slate-800 transition-colors z-10 cursor-pointer"
-                title="Remove asset"
+            return (
+              <div
+                key={item.id}
+                className="group relative rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 overflow-hidden flex flex-col justify-between"
               >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-
-              <div>
-                {item.type === 'image' && (
-                  <div className="rounded-xl overflow-hidden mb-3 h-48 bg-slate-950 border border-sky-500/30">
-                    <img
-                      src={item.value}
-                      alt={item.label}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      referrerPolicy="no-referrer"
-                    />
-                  </div>
-                )}
-
-                {item.type === 'color' && (
-                  <div
-                    className="w-full h-32 rounded-xl mb-3 border border-slate-700 flex items-center justify-center shadow-inner relative overflow-hidden"
-                    style={{ backgroundColor: item.value }}
-                  >
-                    <span className="px-2.5 py-1 rounded-md bg-slate-950/75 text-slate-100 font-mono text-xs font-bold border border-white/15 shadow">
-                      {item.value}
-                    </span>
-                  </div>
-                )}
-
-                {item.type === 'quote' && (
-                  <div className="p-4 rounded-xl mb-3 bg-purple-950/25 border border-purple-500/35 text-purple-200 italic text-xs leading-relaxed font-serif">
-                    <div className="flex items-center gap-1.5 text-purple-400 not-italic font-sans text-[10px] font-bold uppercase tracking-wider mb-1.5">
-                      <Quote className="w-3.5 h-3.5 text-purple-400" />
-                      <span>Voice & Motto</span>
-                    </div>
-                    "{cleanQuote}"
-                  </div>
-                )}
-
-                {item.type === 'texture' && (
-                  <div className="p-4 rounded-xl mb-3 bg-amber-950/25 border border-amber-500/35 text-amber-200 text-xs font-medium leading-relaxed">
-                    <div className="flex items-center gap-1.5 text-amber-400 text-[10px] font-bold uppercase tracking-wider mb-1.5">
-                      <Layers className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Tactile Surface</span>
-                    </div>
-                    {item.value}
-                  </div>
-                )}
-
-                {item.type === 'scent' && (
-                  <div className="p-4 rounded-xl mb-3 bg-emerald-950/25 border border-emerald-500/35 text-emerald-200 text-xs font-medium leading-relaxed">
-                    <div className="flex items-center gap-1.5 text-emerald-400 text-[10px] font-bold uppercase tracking-wider mb-1.5">
-                      <Wind className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Olfactory Note</span>
-                    </div>
-                    {item.value}
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-1 flex items-center justify-between gap-2">
-                <h4 className="text-xs font-bold text-slate-100 truncate" title={item.label}>
-                  {item.label}
-                </h4>
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase border shrink-0 ${badge.badgeClass}`}
+                <button
+                  type="button"
+                  onClick={() => removeItem(item.id)}
+                  className="absolute top-2.5 right-2.5 p-1.5 rounded-md bg-white/90 dark:bg-zinc-950/85 text-zinc-400 hover:text-rose-600 border border-zinc-200/80 dark:border-zinc-800 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity z-10 cursor-pointer"
+                  aria-label="Remove asset"
                 >
-                  {badge.icon}
-                  {badge.label}
-                </span>
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+
+                <div>
+                  {item.type === 'image' && (
+                    <div className="aspect-[4/3] bg-zinc-100 dark:bg-zinc-950 overflow-hidden">
+                      <img
+                        src={item.value}
+                        alt={item.label}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        referrerPolicy="no-referrer"
+                      />
+                    </div>
+                  )}
+
+                  {item.type === 'color' && (
+                    <div
+                      className="h-36 flex items-end p-3.5"
+                      style={{ backgroundColor: item.value }}
+                    >
+                      <span className="px-2 py-0.5 rounded bg-zinc-950/75 text-white font-mono text-xs font-medium">
+                        {item.value}
+                      </span>
+                    </div>
+                  )}
+
+                  {item.type === 'quote' && (
+                    <div className={`p-5 min-h-[144px] flex flex-col justify-between border-b ${style.surfaceClass}`}>
+                      <Quote className="w-4 h-4 text-violet-500 dark:text-violet-400" />
+                      <p className="mt-3 text-sm italic font-serif text-zinc-800 dark:text-zinc-200 leading-relaxed">
+                        “{cleanQuote}”
+                      </p>
+                    </div>
+                  )}
+
+                  {item.type === 'texture' && (
+                    <div className={`p-5 min-h-[144px] flex flex-col justify-between border-b ${style.surfaceClass}`}>
+                      <Layers className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                      <p className="mt-3 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
+                        {item.value}
+                      </p>
+                    </div>
+                  )}
+
+                  {item.type === 'scent' && (
+                    <div className={`p-5 min-h-[144px] flex flex-col justify-between border-b ${style.surfaceClass}`}>
+                      <Wind className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <p className="mt-3 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
+                        {item.value}
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Clean Unboxed Footer Metadata */}
+                <div className="px-4 py-3 flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                    {item.label}
+                  </h3>
+                  <span className={`inline-flex items-center gap-1 text-[11px] font-medium shrink-0 ${style.textClass}`}>
+                    {style.icon}
+                    <span>{style.label}</span>
+                  </span>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
-

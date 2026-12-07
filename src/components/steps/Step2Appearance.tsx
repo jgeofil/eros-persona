@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { CharacterProfile } from '../../types';
-import { User, Eye, Sparkles, Upload, Wand2, Loader2, Trash2 } from 'lucide-react';
+import { Sparkles, Upload, Wand2, Loader2, Trash2 } from 'lucide-react';
 import { GenerateSuggestionButton } from '../common/GenerateSuggestionButton';
 import { filterCharacterForStep } from '../../utils/aiContextFilter';
 
@@ -39,13 +39,13 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
           shadowLeaksPhysical: parsed.shadowLeaksPhysical || prev.shadowLeaksPhysical,
           styleAesthetic: parsed.styleAesthetic || prev.styleAesthetic,
         }));
-        setAiMessage('Applied AI Physical & Sensory details to profile!');
-        setTimeout(() => setAiMessage(null), 4000);
+        setAiMessage('Applied sensory and somatic profile details.');
+        setTimeout(() => setAiMessage(null), 3500);
       }
     } catch (err) {
       console.error('Failed to generate appearance:', err);
-      setAiMessage('Failed to generate AI suggestion.');
-      setTimeout(() => setAiMessage(null), 4000);
+      setAiMessage('Could not generate appearance suggestions.');
+      setTimeout(() => setAiMessage(null), 3500);
     } finally {
       setLoadingAI(false);
     }
@@ -58,7 +58,7 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
     reader.onload = () => {
       if (typeof reader.result === 'string') {
         onChange({ avatarUrl: reader.result });
-        setAiMessage('Uploaded custom portrait image!');
+        setAiMessage('Uploaded custom portrait.');
         setTimeout(() => setAiMessage(null), 3000);
       }
     };
@@ -85,7 +85,7 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
       const data = await res.json();
       if (data.imageUrl) {
         onChange({ avatarUrl: data.imageUrl });
-        setAiMessage('Generated new character portrait!');
+        setAiMessage('Generated new visual anchor.');
         setTimeout(() => setAiMessage(null), 3000);
       }
     } catch (err) {
@@ -102,142 +102,162 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
     .slice(0, 2)
     .toUpperCase();
 
+  const textareaClass =
+    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 leading-relaxed transition-colors';
+
+  const inputClass =
+    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 transition-colors';
+
   return (
-    <div className="space-y-6 animate-fadeIn">
-      {/* Compact Combined Header & Avatar Bar */}
-      <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
-          <div>
-            <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-0.5">
-              <User className="w-4 h-4" /> Step 2 of 9
-            </div>
-            <h2 className="text-xl font-black text-slate-100">Appearance & Physical Traits</h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Erotic charge begins with somatic presence: physical features, signature scent, vocal cadence, and involuntary physical shadow leaks.
-            </p>
-          </div>
-
-          <button
-            onClick={handleAISuggestAppearance}
-            disabled={loadingAI}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white text-xs font-bold transition-all cursor-pointer shadow disabled:opacity-50 whitespace-nowrap self-start md:self-auto"
-          >
-            <Sparkles className="w-4 h-4 text-amber-300" />
-            <span>{loadingAI ? 'Generating Profile...' : 'AI Auto-Suggest Sensory Profile'}</span>
-          </button>
+    <div className="space-y-10 animate-fadeIn">
+      {/* Open Editorial Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-zinc-800/90">
+        <div>
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+            <span className="font-mono text-rose-600 dark:text-rose-400 mr-1.5 tabular-nums">02</span>
+            Identity &amp; Presence
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Physical &amp; Sensory Presence
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
+            Ground the character in tangible detail: portrait anchor, silhouette, scent, vocal rhythm, and involuntary somatic leaks.
+          </p>
         </div>
 
-        {/* Streamlined Avatar Upload & AI Generation */}
-        <div className="flex flex-col sm:flex-row items-center gap-4">
-          <div
-            onClick={() => fileInputRef.current?.click()}
-            title="Click to upload portrait image"
-            className="relative w-20 h-20 rounded-2xl overflow-hidden border-2 border-slate-700 hover:border-rose-500/60 bg-slate-950 flex items-center justify-center shadow-lg shrink-0 cursor-pointer group"
-          >
-            {character.avatarUrl ? (
-              <img
-                src={character.avatarUrl}
-                alt={character.name || 'Character Avatar'}
-                className="w-full h-full object-cover"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <span className="text-lg font-black text-slate-500">{initials}</span>
-            )}
-            <div className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-              <Upload className="w-5 h-5 text-rose-300" />
-            </div>
-          </div>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
-
-          <div className="flex-1 w-full space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-bold text-slate-200">
-                Avatar Image & Visual Anchor
-              </label>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer transition-colors"
-                >
-                  <Upload className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Upload Image</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleGenerateAvatar}
-                  disabled={generatingAvatar}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-950/60 hover:bg-purple-900/70 text-purple-200 text-xs font-semibold border border-purple-500/40 cursor-pointer transition-colors disabled:opacity-50"
-                >
-                  {generatingAvatar ? (
-                    <Loader2 className="w-3.5 h-3.5 text-amber-300 animate-spin" />
-                  ) : (
-                    <Wand2 className="w-3.5 h-3.5 text-amber-300" />
-                  )}
-                  <span>{generatingAvatar ? 'Generating...' : 'Generate AI Portrait'}</span>
-                </button>
-
-                {character.avatarUrl && (
-                  <button
-                    type="button"
-                    onClick={() => onChange({ avatarUrl: '' })}
-                    title="Clear avatar image"
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border border-slate-700 cursor-pointer transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={avatarPrompt}
-                onChange={(e) => setAvatarPrompt(e.target.value)}
-                placeholder="Optional visual prompt for AI portrait generation (or uses Physical Description)..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
-                onKeyDown={(e) => e.key === 'Enter' && handleGenerateAvatar()}
-              />
-              <input
-                type="text"
-                value={character.avatarUrl.startsWith('data:') ? '' : character.avatarUrl}
-                onChange={(e) => onChange({ avatarUrl: e.target.value })}
-                placeholder={
-                  character.avatarUrl.startsWith('data:')
-                    ? 'Custom uploaded / AI-generated image active (paste URL to override)'
-                    : 'Or paste direct image URL (https://...)'
-                }
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
-              />
-            </div>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={handleAISuggestAppearance}
+          disabled={loadingAI}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-rose-500/60 text-zinc-800 dark:text-zinc-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap self-start sm:self-auto"
+        >
+          {loadingAI ? (
+            <Loader2 className="w-3.5 h-3.5 text-rose-500 animate-spin" />
+          ) : (
+            <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+          )}
+          <span>{loadingAI ? 'Generating...' : 'Auto-Fill Presence'}</span>
+        </button>
       </div>
 
       {aiMessage && (
-        <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs font-semibold animate-fadeIn">
-          ✓ {aiMessage}
+        <div className="px-4 py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
+          {aiMessage}
         </div>
       )}
 
-      {/* Trait Textfields */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 flex flex-col">
-          <h3 className="text-sm font-bold text-slate-200">Physical & Sensory Profile</h3>
+      {/* Compact Visual Anchor Bar */}
+      <section className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-5 rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          title="Upload portrait image"
+          className="relative w-24 h-24 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center shrink-0 cursor-pointer group"
+        >
+          {character.avatarUrl ? (
+            <img
+              src={character.avatarUrl}
+              alt={character.name || 'Character portrait'}
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+          ) : (
+            <span className="font-display text-xl font-semibold text-zinc-400 dark:text-zinc-600">
+              {initials}
+            </span>
+          )}
+          <div className="absolute inset-0 bg-zinc-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+            <Upload className="w-4 h-4 text-white" />
+          </div>
+        </button>
 
-          <div className="flex-1 flex flex-col">
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-slate-400">Detailed Physical Description</label>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          onChange={handleFileUpload}
+          className="hidden"
+        />
+
+        <div className="flex-1 w-full space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-100">
+                Portrait &amp; Visual Anchor
+              </h2>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Upload a reference portrait or generate one directly from your character description.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-medium cursor-pointer transition-colors"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleGenerateAvatar}
+                disabled={generatingAvatar}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50"
+              >
+                {generatingAvatar ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Wand2 className="w-3.5 h-3.5" />
+                )}
+                <span>{generatingAvatar ? 'Generating...' : 'Generate Portrait'}</span>
+              </button>
+
+              {character.avatarUrl && (
+                <button
+                  type="button"
+                  onClick={() => onChange({ avatarUrl: '' })}
+                  title="Remove portrait"
+                  className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <input
+              type="text"
+              value={avatarPrompt}
+              onChange={(e) => setAvatarPrompt(e.target.value)}
+              placeholder="Optional portrait prompt (defaults to Physical Description)..."
+              className={inputClass}
+              onKeyDown={(e) => e.key === 'Enter' && handleGenerateAvatar()}
+            />
+            <input
+              type="text"
+              value={character.avatarUrl.startsWith('data:') ? '' : character.avatarUrl}
+              onChange={(e) => onChange({ avatarUrl: e.target.value })}
+              placeholder={
+                character.avatarUrl.startsWith('data:')
+                  ? 'Custom / AI-generated portrait active (paste URL to override)'
+                  : 'Or paste a direct image URL...'
+              }
+              className={inputClass}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Two-Column Open Editorial Fields */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="space-y-6">
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                Detailed Physical Description
+              </label>
               <GenerateSuggestionButton
                 fieldName="physicalDescription"
                 fieldLabel="Detailed Physical Description"
@@ -251,14 +271,16 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
               rows={6}
               value={character.physicalDescription}
               onChange={(e) => onChange({ physicalDescription: e.target.value })}
-              placeholder="Describe height, build, jawline, eye color, skin texture, tattoos, or distinctive physical markers..."
-              className="w-full flex-1 min-h-[148px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50 leading-relaxed"
+              placeholder="Height, build, facial structure, gaze, skin texture, scars, tattoos, posture..."
+              className={`${textareaClass} min-h-[156px]`}
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-slate-400">Signature Scent</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                Signature Scent
+              </label>
               <GenerateSuggestionButton
                 fieldName="signatureScent"
                 fieldLabel="Signature Scent"
@@ -272,14 +294,16 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
               rows={3}
               value={character.signatureScent}
               onChange={(e) => onChange({ signatureScent: e.target.value })}
-              placeholder="e.g. Smoky cedarwood, jasmine, warm amber, sea salt, or aged bourbon"
-              className="w-full min-h-[80px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50 leading-relaxed"
+              placeholder="Smoky cedarwood, black pepper, warm skin, rain-soaked linen..."
+              className={`${textareaClass} min-h-[88px]`}
             />
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-slate-400">Wardrobe & Style Aesthetic</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                Wardrobe &amp; Style Aesthetic
+              </label>
               <GenerateSuggestionButton
                 fieldName="styleAesthetic"
                 fieldLabel="Wardrobe & Style Aesthetic"
@@ -293,18 +317,18 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
               rows={3}
               value={character.styleAesthetic}
               onChange={(e) => onChange({ styleAesthetic: e.target.value })}
-              placeholder="e.g. Dark luxury, tailored wool, silk slips, or distressed leather"
-              className="w-full min-h-[80px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50 leading-relaxed"
+              placeholder="Tailored charcoal wool, heavy watch, unbuttoned linen, raw silk..."
+              className={`${textareaClass} min-h-[88px]`}
             />
           </div>
         </div>
 
-        <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 flex flex-col">
-          <h3 className="text-sm font-bold text-slate-200">Voice & Somatic Leaks</h3>
-
+        <div className="space-y-6 flex flex-col">
           <div className="flex-1 flex flex-col">
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-slate-400">Voice & Speech Mannerisms</label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                Voice &amp; Speech Mannerisms
+              </label>
               <GenerateSuggestionButton
                 fieldName="voiceMannerisms"
                 fieldLabel="Voice & Speech Mannerisms"
@@ -318,16 +342,15 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
               rows={6}
               value={character.voiceMannerisms}
               onChange={(e) => onChange({ voiceMannerisms: e.target.value })}
-              placeholder="e.g. Low gravelly baritone; deliberate pauses; adjusts cufflinks when under tension..."
-              className="w-full flex-1 min-h-[155px] bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50 leading-relaxed"
+              placeholder="Register, pacing, pauses, nervous tics, verbal tells under pressure..."
+              className={`${textareaClass} flex-1 min-h-[168px]`}
             />
           </div>
 
           <div className="flex-1 flex flex-col">
-            <div className="flex items-center justify-between gap-1 mb-1.5">
-              <label className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5" />
-                <span>Physical Shadow Leaks (Involuntary Micro-Behaviors)</span>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-rose-700 dark:text-rose-400">
+                Physical Shadow Leaks (Involuntary Tells)
               </label>
               <GenerateSuggestionButton
                 fieldName="shadowLeaksPhysical"
@@ -342,13 +365,12 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
               rows={6}
               value={character.shadowLeaksPhysical}
               onChange={(e) => onChange({ shadowLeaksPhysical: e.target.value })}
-              placeholder="What reveals their true hidden emotional/sexual state when they try to mask it? (e.g. Jaw clenches when touched on the nape; dilated pupils when helpless; biting lower lip when suppressing intense desire)"
-              className="w-full flex-1 min-h-[155px] bg-slate-950 border border-amber-500/30 rounded-lg p-3 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500/50 leading-relaxed"
+              placeholder="Involuntary somatic betrayals when they try to mask desire or tension..."
+              className={`${textareaClass} flex-1 min-h-[168px]`}
             />
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 };
-

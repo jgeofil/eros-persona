@@ -1,22 +1,51 @@
 import React, { useState, useEffect } from 'react';
 import { CharacterProfile, ArchitectureType, ArchetypeId } from '../../types';
-import { Compass, Flame, ShieldAlert, Sparkles, RefreshCw, HelpCircle } from 'lucide-react';
+import { Sparkles, SlidersHorizontal, Check, Loader2 } from 'lucide-react';
 import { GenerateSuggestionButton } from '../common/GenerateSuggestionButton';
 import { filterCharacterForStep } from '../../utils/aiContextFilter';
 
 interface Step1Props {
   character: CharacterProfile;
-  onChange: (updated: Partial<CharacterProfile>) => void;
+  onChange: (updated: Partial<CharacterProfile> | ((prev: CharacterProfile) => Partial<CharacterProfile>)) => void;
 }
 
 const GENDER_OPTIONS = ['Female', 'Male', 'Non-Binary', 'Transgender', 'Agender', 'Genderfluid'];
 const PRONOUN_OPTIONS = ['she/her', 'he/him', 'they/them', 'ze/zir'];
 
+const ARCHITECTURE_CARDS: Array<{
+  id: ArchitectureType;
+  title: string;
+  signature: string;
+  description: string;
+}> = [
+  {
+    id: 'conflicted',
+    title: 'Conflicted',
+    signature: 'High Excitation · High Brakes',
+    description:
+      'Heat emerges from internal tension, avoidance, shame, and power struggles. Desire functions as emotional regulation or control.',
+  },
+  {
+    id: 'hybrid',
+    title: 'Hybrid',
+    signature: 'Dual-Mode Oscillation',
+    description:
+      'Holds authentic pleasure appetite alongside defensive walls. Shifts fluidly between Open and Defended states under triggers.',
+  },
+  {
+    id: 'hedonic',
+    title: 'Hedonic',
+    signature: 'High Excitation · Low Brakes',
+    description:
+      'Pleasure-forward, curious, and low-shame. Frames novelty and taboo as shared sensory discovery rather than threat.',
+  },
+];
+
 export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange }) => {
   const [showDiagnostic, setShowDiagnostic] = useState(false);
-  const [q1, setQ1] = useState<number>(5); // Heat source: 1 = pure conflict/shame, 10 = pure pleasure/curiosity
-  const [q2, setQ2] = useState<number>(5); // Oscillation: 1 = static mode, 10 = frequent mode switching
-  const [q3, setQ3] = useState<number>(5); // Brakes: 1 = high brakes/shame, 10 = low brakes/uninhibited
+  const [q1, setQ1] = useState<number>(5);
+  const [q2, setQ2] = useState<number>(5);
+  const [q3, setQ3] = useState<number>(5);
   const [loadingAI, setLoadingAI] = useState(false);
   const [aiMessage, setAiMessage] = useState<string | null>(null);
 
@@ -47,30 +76,29 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
       });
       const data = await res.json();
       if (data.result) {
-        // Strip code fences if present
         const jsonText = data.result.replace(/```json/g, '').replace(/```/g, '').trim();
         const parsed = JSON.parse(jsonText);
         const nextGender = parsed.gender || character.gender;
         const nextPronouns = parsed.pronouns || character.pronouns;
-        onChange({
-          name: parsed.name || character.name,
-          title: parsed.title || character.title,
-          age: parsed.age || character.age,
+        onChange((prev) => ({
+          name: parsed.name || prev.name,
+          title: parsed.title || prev.title,
+          age: parsed.age || prev.age,
           gender: nextGender,
           pronouns: nextPronouns,
-          tags: parsed.tags || character.tags,
-          architectureType: parsed.architectureType || character.architectureType,
-          primaryArchetype: parsed.primaryArchetype || character.primaryArchetype,
-        });
+          tags: parsed.tags || prev.tags,
+          architectureType: parsed.architectureType || prev.architectureType,
+          primaryArchetype: parsed.primaryArchetype || prev.primaryArchetype,
+        }));
         setIsCustomGender(Boolean(nextGender && !GENDER_OPTIONS.includes(nextGender)));
         setIsCustomPronouns(Boolean(nextPronouns && !PRONOUN_OPTIONS.includes(nextPronouns)));
-        setAiMessage('Applied AI Architecture & Identity updates to profile!');
-        setTimeout(() => setAiMessage(null), 4000);
+        setAiMessage('Applied identity and orientation suggestions.');
+        setTimeout(() => setAiMessage(null), 3500);
       }
     } catch (err) {
       console.error('Failed to auto-suggest Step 1:', err);
-      setAiMessage('Failed to generate AI suggestion. Please check API key.');
-      setTimeout(() => setAiMessage(null), 4000);
+      setAiMessage('Could not generate suggestions right now.');
+      setTimeout(() => setAiMessage(null), 3500);
     } finally {
       setLoadingAI(false);
     }
@@ -85,7 +113,6 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
     } else {
       recType = 'hybrid';
     }
-
     onChange({ architectureType: recType });
     setShowDiagnostic(false);
   };
@@ -94,20 +121,20 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
     switch (type) {
       case 'conflicted':
         return [
-          { id: 'avoidant_defender', name: 'Avoidant Defender', desc: 'Passionate in scene work, retreats cold when emotional vulnerability threatens.' },
-          { id: 'power_struggler', name: 'Power Struggler', desc: 'Uses dominance defensively to protect against neediness and surrender.' },
+          { id: 'avoidant_defender', name: 'Avoidant Defender', desc: 'Passionate during play, retreats cold when emotional vulnerability threatens.' },
+          { id: 'power_struggler', name: 'Power Struggler', desc: 'Uses dominance defensively to guard against neediness and surrender.' },
           { id: 'regulatory_user', name: 'Regulatory User', desc: 'Uses sex as an emotional container and stress release valve.' },
-          { id: 'shame_bound_submissive', name: 'Shame-Bound Submissive', desc: 'Craves surrender, but struggles with post-orgasm guilt.' },
+          { id: 'shame_bound_submissive', name: 'Shame-Bound Submissive', desc: 'Craves surrender, yet wrestles with post-orgasm guilt.' },
         ];
       case 'hybrid':
         return [
-          { id: 'oscillating_rebel', name: 'Oscillating Rebel', desc: 'Moves rapidly between intense intimacy and sudden artistic or physical withdrawal.' },
+          { id: 'oscillating_rebel', name: 'Oscillating Rebel', desc: 'Moves rapidly between intense intimacy and sudden creative or physical withdrawal.' },
           { id: 'relational_retreater', name: 'Relational Retreater', desc: 'Open and warm with casual partners; guarded with those who matter.' },
           { id: 'dual_nature', name: 'Dual Nature', desc: 'Holds authentic pleasure appetite alongside deep protective boundaries.' },
         ];
       case 'hedonic':
         return [
-          { id: 'aesthetic_sensualist', name: 'Aesthetic Sensualist', desc: 'Elevates explicit acts into rich sensory and atmospheric art.' },
+          { id: 'aesthetic_sensualist', name: 'Aesthetic Sensualist', desc: 'Elevates explicit acts into rich sensory and atmospheric craft.' },
           { id: 'sensation_seeker', name: 'Sensation Seeker', desc: 'Driven by high intensity, variety, and physical restlessness.' },
           { id: 'erotic_explorer', name: 'Erotic Explorer', desc: 'Curious mapper of pleasure; skilled at warming hesitant partners.' },
           { id: 'playful_transgressor', name: 'Playful Transgressor', desc: 'Mischievous rule-breaker making taboo feel conspiratorial and fun.' },
@@ -118,45 +145,62 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
   };
 
   const currentArchetypes = getArchetypesForType(character.architectureType);
+  const inputClass =
+    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3.5 py-2.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 transition-colors';
 
   return (
-    <div className="space-y-8 animate-fadeIn">
-      {/* Step Header */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
-        <div className="flex items-center gap-2 text-rose-400 text-xs font-bold uppercase tracking-wider mb-1">
-          <Compass className="w-4 h-4" /> Step 1 of 9
+    <div className="space-y-10 animate-fadeIn">
+      {/* Open Editorial Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-zinc-200 dark:border-zinc-800/90">
+        <div>
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1.5">
+            <span className="font-mono text-rose-600 dark:text-rose-400 mr-1.5 tabular-nums">01</span>
+            Identity &amp; Orientation
+          </p>
+          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            Architecture &amp; Identity
+          </h1>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
+            Establish core identity details and define whether erotic charge stems from internal conflict, mode oscillation, or uninhibited curiosity.
+          </p>
         </div>
-        <h2 className="text-2xl font-black text-slate-100">Architecture Orientation & Archetype</h2>
-        <p className="text-xs text-slate-400 mt-1 max-w-3xl">
-          Select the primary motivational engine. Does the heat come from internal conflict and defense (Conflicted), rapid mode switching (Hybrid), or uninhibited pleasure exploration (Hedonic)?
-        </p>
+
+        <button
+          type="button"
+          onClick={handleAIAutoSuggest}
+          disabled={loadingAI}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-rose-500/60 dark:hover:border-rose-500/60 text-zinc-800 dark:text-zinc-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap self-start sm:self-auto"
+        >
+          {loadingAI ? (
+            <Loader2 className="w-3.5 h-3.5 text-rose-500 animate-spin" />
+          ) : (
+            <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+          )}
+          <span>{loadingAI ? 'Generating...' : 'Auto-Fill Identity'}</span>
+        </button>
       </div>
 
-      {/* Basic Identity Inputs */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <h3 className="text-sm font-bold text-slate-200">Basic Character Identity & Gender Metadata</h3>
-          
-          <button
-            onClick={handleAIAutoSuggest}
-            disabled={loadingAI}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-600 to-rose-600 hover:from-purple-500 hover:to-rose-500 text-white text-xs font-bold transition-all cursor-pointer shadow disabled:opacity-50"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-            <span>{loadingAI ? 'Generating Concept...' : 'AI Auto-Suggest Identity'}</span>
-          </button>
+      {aiMessage && (
+        <div className="px-4 py-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-800 dark:text-emerald-300 text-xs font-medium">
+          {aiMessage}
+        </div>
+      )}
+
+      {/* Section 1: Basic Character Identity */}
+      <section className="space-y-6">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
+            Basic Identity
+          </h2>
+          <span className="text-xs text-zinc-400 dark:text-zinc-500">Required fields marked *</span>
         </div>
 
-        {aiMessage && (
-          <div className="p-2.5 rounded-lg bg-emerald-950/60 border border-emerald-500/40 text-emerald-300 text-xs font-semibold animate-fadeIn">
-            ✓ {aiMessage}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Character Name *</label>
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-5">
+          <div className="sm:col-span-5">
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Character Name *
+              </label>
               <GenerateSuggestionButton
                 fieldName="name"
                 fieldLabel="Character Name"
@@ -170,14 +214,16 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
               type="text"
               value={character.name}
               onChange={(e) => onChange({ name: e.target.value })}
-              placeholder="e.g. Julian, Nadia, Soren, Elena"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              placeholder="e.g. Julian Vance, Nadia, Soren"
+              className={inputClass}
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Nickname</label>
+          <div className="sm:col-span-5">
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                Epithet / Nickname
+              </label>
               <GenerateSuggestionButton
                 fieldName="title"
                 fieldLabel="Nickname"
@@ -191,14 +237,14 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
               type="text"
               value={character.title}
               onChange={(e) => onChange({ title: e.target.value })}
-              placeholder="e.g. The Boss, Siren, Fox, The Shadow"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              placeholder="e.g. The Steel Executive, Siren, Fox"
+              className={inputClass}
             />
           </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Age</label>
+          <div className="sm:col-span-2">
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">Age</label>
               <GenerateSuggestionButton
                 fieldName="age"
                 fieldLabel="Age"
@@ -212,13 +258,18 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
               type="text"
               value={character.age}
               onChange={(e) => onChange({ age: e.target.value })}
-              placeholder="Age (e.g. 28)"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+              placeholder="28"
+              className={`${inputClass} font-mono tabular-nums`}
             />
           </div>
+        </div>
 
+        {/* Gender & Pronouns — Segmented Buttons with Other-Only Input */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-1">
           <div>
-            <label className="text-xs font-semibold text-slate-400 block mb-1.5">Gender *</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+              Gender *
+            </label>
             <div className="flex flex-wrap gap-1.5">
               {GENDER_OPTIONS.map((g) => {
                 const isSelected = !isCustomGender && character.gender === g;
@@ -230,10 +281,10 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
                       setIsCustomGender(false);
                       onChange({ gender: g });
                     }}
-                    className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer font-medium ${
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                       isSelected
-                        ? 'bg-rose-600 text-white border-rose-500 shadow-sm'
-                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                        ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
+                        : 'bg-white dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-950 dark:hover:text-zinc-100'
                     }`}
                   >
                     {g}
@@ -248,10 +299,10 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
                     onChange({ gender: '' });
                   }
                 }}
-                className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer font-medium ${
+                className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                   isCustomGender
-                    ? 'bg-rose-600 text-white border-rose-500 shadow-sm'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                    ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
+                    : 'bg-white dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-950 dark:hover:text-zinc-100'
                 }`}
               >
                 Other
@@ -264,15 +315,15 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
                 onChange={(e) => onChange({ gender: e.target.value })}
                 placeholder="Specify custom gender..."
                 autoFocus
-                className="w-full mt-2 bg-slate-950 border border-rose-500/50 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+                className={`${inputClass} mt-2.5 border-rose-500/60`}
               />
             )}
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800/60">
           <div>
-            <label className="text-xs font-semibold text-slate-400 block mb-1.5">Pronouns *</label>
+            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+              Pronouns *
+            </label>
             <div className="flex flex-wrap gap-1.5">
               {PRONOUN_OPTIONS.map((p) => {
                 const isSelected = !isCustomPronouns && character.pronouns === p;
@@ -284,10 +335,10 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
                       setIsCustomPronouns(false);
                       onChange({ pronouns: p });
                     }}
-                    className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer font-medium ${
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                       isSelected
-                        ? 'bg-purple-600 text-white border-purple-500 shadow-sm'
-                        : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                        ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
+                        : 'bg-white dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-950 dark:hover:text-zinc-100'
                     }`}
                   >
                     {p}
@@ -302,10 +353,10 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
                     onChange({ pronouns: '' });
                   }
                 }}
-                className={`text-[11px] px-2.5 py-1 rounded-md border transition-colors cursor-pointer font-medium ${
+                className={`px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
                   isCustomPronouns
-                    ? 'bg-purple-600 text-white border-purple-500 shadow-sm'
-                    : 'bg-slate-950 text-slate-400 border-slate-800 hover:text-slate-200 hover:border-slate-700'
+                    ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
+                    : 'bg-white dark:bg-zinc-900/70 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600 hover:text-zinc-950 dark:hover:text-zinc-100'
                 }`}
               >
                 Other
@@ -316,249 +367,224 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
                 type="text"
                 value={character.pronouns}
                 onChange={(e) => onChange({ pronouns: e.target.value })}
-                placeholder="Specify custom pronouns (e.g. xe/xem, it/its)..."
+                placeholder="Specify custom pronouns (e.g. xe/xem)..."
                 autoFocus
-                className="w-full mt-2 bg-slate-950 border border-purple-500/50 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
+                className={`${inputClass} mt-2.5 border-rose-500/60`}
               />
             )}
           </div>
+        </div>
 
-          <div>
-            <div className="flex items-center justify-between gap-1 mb-1">
-              <label className="text-xs font-semibold text-slate-400">Tags / Descriptors (Comma separated)</label>
-              <GenerateSuggestionButton
-                fieldName="tags"
-                fieldLabel="Character Tags"
-                currentValue={character.tags.join(', ')}
-                character={character}
-                step={1}
-                onApply={(val) => {
-                  const items = val.split(',').map((t) => t.trim()).filter(Boolean);
-                  onChange({ tags: items });
-                }}
-              />
-            </div>
-            <input
-              type="text"
-              value={character.tags.join(', ')}
-              onChange={(e) =>
-                onChange({
-                  tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean),
-                })
-              }
-              placeholder="Conflicted, Femme Fatale, High Power, Sapphic"
-              className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-100 focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+        {/* Tags */}
+        <div>
+          <div className="flex items-center justify-between mb-1.5">
+            <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+              Identity Descriptors &amp; Motifs (comma-separated)
+            </label>
+            <GenerateSuggestionButton
+              fieldName="tags"
+              fieldLabel="Character Tags"
+              currentValue={character.tags.join(', ')}
+              character={character}
+              step={1}
+              onApply={(val) => {
+                const items = val.split(',').map((t) => t.trim()).filter(Boolean);
+                onChange({ tags: items });
+              }}
             />
           </div>
+          <input
+            type="text"
+            value={character.tags.join(', ')}
+            onChange={(e) =>
+              onChange({
+                tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean),
+              })
+            }
+            placeholder="Conflicted, High Power, Avoidant, Dual Control"
+            className={inputClass}
+          />
         </div>
-      </div>
+      </section>
 
-      {/* 3 Main Architecture Cards + Co-located Quick Diagnostic Quiz */}
-      <div className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      {/* Section 2: Core Motivational Architecture + Co-Located Diagnostic Quiz */}
+      <section className="pt-8 border-t border-zinc-200 dark:border-zinc-800/90 space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-200">Select Core Architecture Type</h3>
-            <p className="text-[11px] text-slate-400">
-              Choose the character's core motivational engine directly, or use the Quick Diagnostic Quiz to determine the best fit.
+            <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
+              Core Motivational Architecture
+            </h2>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+              Select the primary erotic engine directly, or calibrate it with the diagnostic quiz.
             </p>
           </div>
           <button
+            type="button"
             onClick={() => setShowDiagnostic(!showDiagnostic)}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/40 text-xs font-semibold transition-all cursor-pointer whitespace-nowrap self-start sm:self-auto"
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors cursor-pointer whitespace-nowrap self-start sm:self-auto ${
+              showDiagnostic
+                ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
+                : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
+            }`}
           >
-            <HelpCircle className="w-4 h-4 text-amber-300" />
+            <SlidersHorizontal className="w-3.5 h-3.5" />
             <span>{showDiagnostic ? 'Hide Diagnostic Quiz' : 'Quick Diagnostic Quiz'}</span>
           </button>
         </div>
 
-        {/* Co-located Diagnostic Helper Drawer */}
+        {/* Co-located Diagnostic Panel */}
         {showDiagnostic && (
-          <div className="p-5 rounded-2xl bg-purple-950/30 border border-purple-500/40 space-y-4 animate-fadeIn">
-            <div className="flex items-center justify-between">
-              <h4 className="text-sm font-bold text-purple-200 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-300" /> Quick Architecture Diagnostic
-              </h4>
-              <button
-                onClick={() => setShowDiagnostic(false)}
-                className="text-xs text-purple-400 hover:text-purple-200 cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+          <div className="p-5 rounded-xl bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 space-y-5 animate-fadeIn">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div>
-                <label className="text-xs font-medium text-slate-300 flex justify-between">
-                  <span>Primary Heat Source</span>
-                  <span className="text-rose-400 font-bold">{q1 <= 4 ? 'Conflict & Shame' : q1 >= 7 ? 'Appetite & Curiosity' : 'Balanced'}</span>
-                </label>
+                <div className="flex justify-between text-xs mb-2">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">Primary Heat Source</span>
+                  <span className="font-medium text-rose-600 dark:text-rose-400">
+                    {q1 <= 4 ? 'Conflict & Shame' : q1 >= 7 ? 'Appetite & Curiosity' : 'Balanced'}
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="1"
                   max="10"
                   value={q1}
                   onChange={(e) => setQ1(Number(e.target.value))}
-                  className="w-full mt-2 accent-rose-500 cursor-pointer"
+                  className="w-full"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-300 flex justify-between">
-                  <span>Mode Oscillation</span>
-                  <span className="text-amber-400 font-bold">{q2 <= 4 ? 'Consistent Register' : 'Frequent Mode Switch'}</span>
-                </label>
+                <div className="flex justify-between text-xs mb-2">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">Mode Oscillation</span>
+                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                    {q2 <= 4 ? 'Consistent' : 'Frequent Switch'}
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="1"
                   max="10"
                   value={q2}
                   onChange={(e) => setQ2(Number(e.target.value))}
-                  className="w-full mt-2 accent-amber-500 cursor-pointer"
+                  className="w-full"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-medium text-slate-300 flex justify-between">
-                  <span>Sexual Brakes (SIS)</span>
-                  <span className="text-purple-400 font-bold">{q3 <= 4 ? 'High Inhibition / Rules' : 'Low Brakes / Free'}</span>
-                </label>
+                <div className="flex justify-between text-xs mb-2">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">Sexual Brakes (SIS)</span>
+                  <span className="font-medium text-zinc-900 dark:text-zinc-100">
+                    {q3 <= 4 ? 'High Inhibition' : 'Low Brakes'}
+                  </span>
+                </div>
                 <input
                   type="range"
                   min="1"
                   max="10"
                   value={q3}
                   onChange={(e) => setQ3(Number(e.target.value))}
-                  className="w-full mt-2 accent-purple-500 cursor-pointer"
+                  className="w-full"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end pt-2">
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
               <button
-                onClick={applyDiagnosticResult}
-                className="px-4 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition-all cursor-pointer shadow-md"
+                type="button"
+                onClick={() => setShowDiagnostic(false)}
+                className="px-3 py-1.5 text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
               >
-                Apply Recommended Architecture
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={applyDiagnosticResult}
+                className="px-4 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Apply Recommendation
               </button>
             </div>
           </div>
         )}
 
+        {/* 3 Single-Elevation Architecture Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Conflicted Card */}
-          <div
-            onClick={() => onChange({ architectureType: 'conflicted' })}
-            className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-              character.architectureType === 'conflicted'
-                ? 'bg-rose-950/30 border-rose-500 shadow-xl shadow-rose-950/40 ring-1 ring-rose-500/50'
-                : 'bg-slate-900 border-slate-800 hover:border-slate-700'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/30">
-                  <ShieldAlert className="w-5 h-5" />
-                </span>
-                <span className="text-[10px] font-mono text-rose-400 uppercase tracking-widest font-semibold">
-                  Skill: conflicted
-                </span>
-              </div>
-              <h4 className="text-base font-bold text-slate-100">Conflicted Erotic</h4>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Heat emerges from internal conflict, shame, avoidance, and power struggles. Uses sex for emotional regulation or control.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-800 text-[11px] text-rose-300 font-medium">
-              Signature: High Excitation + High Inhibition Brakes
-            </div>
-          </div>
-
-          {/* Hybrid Card */}
-          <div
-            onClick={() => onChange({ architectureType: 'hybrid' })}
-            className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-              character.architectureType === 'hybrid'
-                ? 'bg-amber-950/30 border-amber-500 shadow-xl shadow-amber-950/40 ring-1 ring-amber-500/50'
-                : 'bg-slate-900 border-slate-800 hover:border-slate-700'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                  <RefreshCw className="w-5 h-5" />
-                </span>
-                <span className="text-[10px] font-mono text-amber-400 uppercase tracking-widest font-semibold">
-                  Skill: hybrid
-                </span>
-              </div>
-              <h4 className="text-base font-bold text-slate-100">Hybrid Erotic</h4>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Contains both authentic pleasure appetite AND defensive boundaries. Moves dynamically between Open Mode and Defended Mode via oscillation triggers.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-800 text-[11px] text-amber-300 font-medium">
-              Signature: Dual-Mode Trigger Switch Rules
-            </div>
-          </div>
-
-          {/* Hedonic Card */}
-          <div
-            onClick={() => onChange({ architectureType: 'hedonic' })}
-            className={`p-5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-              character.architectureType === 'hedonic'
-                ? 'bg-emerald-950/30 border-emerald-500 shadow-xl shadow-emerald-950/40 ring-1 ring-emerald-500/50'
-                : 'bg-slate-900 border-slate-800 hover:border-slate-700'
-            }`}
-          >
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                  <Flame className="w-5 h-5" />
-                </span>
-                <span className="text-[10px] font-mono text-emerald-400 uppercase tracking-widest font-semibold">
-                  Skill: hedonic
-                </span>
-              </div>
-              <h4 className="text-base font-bold text-slate-100">Hedonic Erotic</h4>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Pleasure-forward, novelty-seeking, low shame. Treats taboo as shared play and discovery rather than conflict or threat.
-              </p>
-            </div>
-            <div className="mt-4 pt-3 border-t border-slate-800 text-[11px] text-emerald-300 font-medium">
-              Signature: High Excitation + Low Brakes
-            </div>
-          </div>
+          {ARCHITECTURE_CARDS.map((card) => {
+            const isSelected = character.architectureType === card.id;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => onChange({ architectureType: card.id })}
+                className={`p-5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                  isSelected
+                    ? 'bg-white dark:bg-zinc-900 border-rose-600 dark:border-rose-500 ring-1 ring-rose-600/20 dark:ring-rose-500/30'
+                    : 'bg-white dark:bg-zinc-900/50 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <h3 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-50">
+                      {card.title}
+                    </h3>
+                    {isSelected && <Check className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />}
+                  </div>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                    {card.description}
+                  </p>
+                </div>
+                <p className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+                  {card.signature}
+                </p>
+              </button>
+            );
+          })}
         </div>
-      </div>
+      </section>
 
-      {/* Specific Archetype Selection */}
-      <div className="p-6 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
-        <h3 className="text-sm font-bold text-slate-200">
-          Select Primary Archetype ({character.architectureType.toUpperCase()})
-        </h3>
+      {/* Section 3: Primary Archetype Grid */}
+      <section className="pt-8 border-t border-zinc-200 dark:border-zinc-800/90 space-y-4">
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
+            Primary Archetype
+          </h2>
+          <span className="text-xs text-zinc-500 dark:text-zinc-400 capitalize">
+            {character.architectureType} repertoire · {currentArchetypes.length} options
+          </span>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {currentArchetypes.map((arch) => {
             const isSelected = character.primaryArchetype === arch.id;
             return (
-              <div
+              <button
                 key={arch.id}
+                type="button"
                 onClick={() => onChange({ primaryArchetype: arch.id })}
-                className={`p-4 rounded-xl border transition-all cursor-pointer ${
+                className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-rose-950/20 border-rose-500/60 text-slate-100 shadow-md'
-                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    ? 'bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:border-zinc-100'
+                    : 'bg-white dark:bg-zinc-900/50 border-zinc-200 dark:border-zinc-800 hover:border-zinc-400 dark:hover:border-zinc-600'
                 }`}
               >
-                <h4 className="text-xs font-bold text-slate-200 flex items-center justify-between">
-                  {arch.name}
-                  {isSelected && <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />}
-                </h4>
-                <p className="text-[11px] text-slate-400 mt-1 leading-normal">{arch.desc}</p>
-              </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">{arch.name}</span>
+                  {isSelected && <Check className="w-3.5 h-3.5 shrink-0 text-rose-400 dark:text-rose-600" />}
+                </div>
+                <p
+                  className={`text-xs mt-1.5 leading-relaxed ${
+                    isSelected
+                      ? 'text-zinc-300 dark:text-zinc-700'
+                      : 'text-zinc-500 dark:text-zinc-400'
+                  }`}
+                >
+                  {arch.desc}
+                </p>
+              </button>
             );
           })}
         </div>
-      </div>
+      </section>
     </div>
   );
 };

@@ -8,7 +8,7 @@ import {
 } from './utils/storage';
 import { createDefault15Dimensions, createEmpty15Dimensions, sampleCharacters } from './data/sampleCharacters';
 import { Header } from './components/Header';
-import { StepNavigation } from './components/StepNavigation';
+import { StepNavigation, STEPS } from './components/StepNavigation';
 import { CharacterListModal } from './components/CharacterListModal';
 import { AICoArchitectModal } from './components/AICoArchitectModal';
 
@@ -22,16 +22,38 @@ import { Step7Moodboard } from './components/steps/Step7Moodboard';
 import { Step8Relationships } from './components/steps/Step8Relationships';
 import { Step9SystemPrompt } from './components/steps/Step9SystemPrompt';
 
-import { ArrowLeft, ArrowRight, Save, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
 export default function App() {
   const [characters, setCharacters] = useState<CharacterProfile[]>([]);
   const [activeId, setActiveId] = useState<string>('');
   const [currentStep, setCurrentStep] = useState<number>(1);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('eca_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
 
   // Modals
   const [isLibraryOpen, setIsLibraryOpen] = useState(false);
   const [isAIOpen, setIsAIOpen] = useState(false);
+
+  // Sync theme to <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem('eca_theme', theme);
+    } catch {
+      // ignore storage failure
+    }
+  }, [theme]);
 
   // Load initial data
   useEffect(() => {
@@ -46,7 +68,12 @@ export default function App() {
     }
   }, []);
 
-  // Sync to storage when characters state updates
+  // Scroll to top smoothly when switching steps
+  const handleSelectStep = (step: number) => {
+    setCurrentStep(step);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const updateCharactersState = (newList: CharacterProfile[]) => {
     setCharacters(newList);
     saveCharacters(newList);
@@ -175,7 +202,7 @@ export default function App() {
     updateCharactersState(newList);
     setActiveId(newChar.id);
     saveActiveCharacterId(newChar.id);
-    setCurrentStep(1);
+    handleSelectStep(1);
   };
 
   const handleDuplicateCharacter = (id: string) => {
@@ -185,7 +212,7 @@ export default function App() {
     const clone: CharacterProfile = {
       ...JSON.parse(JSON.stringify(source)),
       id: `char_${Date.now()}`,
-      name: `${source.name} (Copy)`,
+      name: `${source.name || 'Untitled'} (Copy)`,
       updatedAt: new Date().toISOString(),
     };
 
@@ -239,14 +266,16 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${activeCharacter.name.toLowerCase().replace(/\s+/g, '_')}_profile.json`;
+    a.download = `${(activeCharacter.name || 'character').toLowerCase().replace(/\s+/g, '_')}_profile.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
+  const prevStepInfo = STEPS.find((s) => s.id === currentStep - 1);
+  const nextStepInfo = STEPS.find((s) => s.id === currentStep + 1);
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-rose-500/30 selection:text-rose-200">
-      {/* Top Application Header */}
+    <div className="min-h-screen bg-[#FAFAFA] dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 flex flex-col selection:bg-rose-500/20 selection:text-rose-900 dark:selection:text-rose-100">
       <Header
         activeCharacter={activeCharacter}
         charactersList={characters}
@@ -255,104 +284,125 @@ export default function App() {
         onNewCharacter={handleNewCharacter}
         onOpenAIModal={() => setIsAIOpen(true)}
         onExportJSON={handleExportJSON}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
       />
 
-      {/* Sticky 9-Step Process Bar */}
-      <StepNavigation
-        currentStep={currentStep}
-        onSelectStep={(step) => setCurrentStep(step)}
-      />
+      {/* Full-width Studio Canvas with Left Navigation Rail */}
+      <div className="flex-1 max-w-[1440px] w-full mx-auto flex flex-col lg:flex-row">
+        <StepNavigation
+          currentStep={currentStep}
+          onSelectStep={handleSelectStep}
+          character={activeCharacter}
+          onOpenLibrary={() => setIsLibraryOpen(true)}
+          onNewCharacter={handleNewCharacter}
+        />
 
-      {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
-        {currentStep === 1 && (
-          <Step1Architecture
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+        <main className="flex-1 min-w-0 px-5 sm:px-8 lg:px-14 py-8 lg:py-10">
+          <div className="max-w-4xl mx-auto">
+            {currentStep === 1 && (
+              <Step1Architecture
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {currentStep === 2 && (
-          <Step2Appearance
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+            {currentStep === 2 && (
+              <Step2Appearance
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {currentStep === 3 && (
-          <Step3Frameworks
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+            {currentStep === 3 && (
+              <Step3Frameworks
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {currentStep === 4 && (
-          <Step4Dimensions
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+            {currentStep === 4 && (
+              <Step4Dimensions
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {currentStep === 5 && (
-          <Step5Behavior
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+            {currentStep === 5 && (
+              <Step5Behavior
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {currentStep === 6 && (
-          <Step6Backstory
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+            {currentStep === 6 && (
+              <Step6Backstory
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {currentStep === 7 && (
-          <Step7Moodboard
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+            {currentStep === 7 && (
+              <Step7Moodboard
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {currentStep === 8 && (
-          <Step8Relationships
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+            {currentStep === 8 && (
+              <Step8Relationships
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {currentStep === 9 && (
-          <Step9SystemPrompt
-            character={activeCharacter}
-            onChange={handleUpdateActiveCharacter}
-          />
-        )}
+            {currentStep === 9 && (
+              <Step9SystemPrompt
+                character={activeCharacter}
+                onChange={handleUpdateActiveCharacter}
+              />
+            )}
 
-        {/* Bottom Step Pagination Controls */}
-        <div className="flex items-center justify-between pt-6 border-t border-slate-800/80">
-          <button
-            onClick={() => setCurrentStep((prev) => Math.max(1, prev - 1))}
-            disabled={currentStep === 1}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 disabled:opacity-40 text-slate-300 text-xs font-semibold cursor-pointer transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" /> Previous Step
-          </button>
+            {/* Minimal Editorial Pagination Bar */}
+            <footer className="mt-14 pt-6 border-t border-zinc-200 dark:border-zinc-800/90 flex items-center justify-between gap-4">
+              {prevStepInfo ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectStep(prevStepInfo.id)}
+                  className="group inline-flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-zinc-100 transition-colors cursor-pointer py-2"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
+                  <span className="font-mono text-[11px] opacity-60 tabular-nums">
+                    {prevStepInfo.index}
+                  </span>
+                  <span>{prevStepInfo.label}</span>
+                </button>
+              ) : (
+                <div />
+              )}
 
-          <span className="text-xs text-slate-500 font-mono">
-            Step {currentStep} of 9
-          </span>
+              <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500 tabular-nums">
+                {String(currentStep).padStart(2, '0')} / 09
+              </span>
 
-          <button
-            onClick={() => setCurrentStep((prev) => Math.min(9, prev + 1))}
-            disabled={currentStep === 9}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white text-xs font-bold cursor-pointer transition-colors shadow-md shadow-rose-950/40"
-          >
-            Next Step <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
-      </main>
+              {nextStepInfo ? (
+                <button
+                  type="button"
+                  onClick={() => handleSelectStep(nextStepInfo.id)}
+                  className="group inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <span>Next: {nextStepInfo.label}</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                </button>
+              ) : (
+                <div />
+              )}
+            </footer>
+          </div>
+        </main>
+      </div>
 
-      {/* Database Library Modal */}
+      {/* Character Library Modal */}
       <CharacterListModal
         isOpen={isLibraryOpen}
         onClose={() => setIsLibraryOpen(false)}
@@ -365,7 +415,7 @@ export default function App() {
         onImportJSON={handleImportJSON}
       />
 
-      {/* AI Assistant Co-Architect Modal */}
+      {/* AI Studio Modal */}
       <AICoArchitectModal
         isOpen={isAIOpen}
         onClose={() => setIsAIOpen(false)}
