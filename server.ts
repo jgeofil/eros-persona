@@ -391,12 +391,12 @@ Return a raw JSON object ONLY (no markdown fences, no extra text) with these fie
   "age": number,
   "gender": "string (e.g. Female, Male, Non-Binary, Transgender, Fluid)",
   "pronouns": "string (e.g. she/her, he/him, they/them, ze/zir)",
-  "tags": ["string", "string"],
+  "tags": ["string (4-5 plainspoken, concrete 1-3 word trait/behavior tags like 'Boundary tester', 'Emotionally guarded', 'Direct communicator' — NO dramatic/poetic/corporate buzzwords like 'Sensory Vanguard' or 'Carnal Curiosity')"],
   "architectureType": "conflicted" | "hedonic" | "hybrid",
   "primaryArchetype": "avoidant_defender" | "oscillating_rebel" | "power_struggler" | "aesthetic_sensualist" | "boundary_pusher" | "dual_nature"
 }
 
-CRITICAL: Do NOT use the words "architect", "architecture", or "architectural" in the name, nickname, or tags.
+CRITICAL: Do NOT use the words "architect", "architecture", or "architectural" in the name, nickname, or tags. Keep tags grounded, literal, and immediately clear.
 
 User Prompt / Concept: ${prompt || "Generate a compelling new character concept with deep psychological tension."}
 Current Character Context: ${JSON.stringify(cleanCharacterSummary(character, 1), null, 2)}`;
@@ -560,12 +560,21 @@ Character context: ${JSON.stringify(cleanCharacterSummary(character, 7), null, 2
 - If suggesting a Texture or Scent, avoid repeating materials or notes (like vinyl, leather, or mint) if they already appear in existingMoodboardItems.`
           : '';
 
+      const tagsClarityRule =
+        fieldName === 'tags'
+          ? `\nCRITICAL CHARACTER TAGS STYLE RULE (overrides literary flair):
+- Output 4 to 6 short, comma-separated tags (1 to 3 words each) that describe clear, concrete, immediately recognizable personality traits, habits, or relational behaviors.
+- Every tag must have an obvious, straightforward meaning in plain English.
+- Good examples: "Boundary tester", "Emotionally guarded", "Slow to trust", "Control-oriented", "Playful tease", "High sex drive", "Direct communicator", "Avoids commitment", "Discreet", "Thrill-seeking", "Validation-hungry", "Protective".
+- STRICTLY FORBIDDEN: dramatic, pretentious, poetic, or corporate-sounding buzzwords and abstract mashups (NEVER output things like "Sensory Vanguard", "Carnal Curiosity", "Velvet Sovereignty", "Erotic Maverick", "Desire Catalyst", "Hedonic Pioneer", "Shadow Weaver", or vague nouns like "Enigma" or "Aura").`
+          : '';
+
       userPrompt = `You are a master creative writing consultant providing a tailored suggestion for a specific character profile field: "${targetLabel}".
 
 Target Character Context (established in preceding steps only):
 ${contextText}
 ${context ? `Field context/category: ${context}\n` : ""}
-${prompt ? `Specific direction: ${prompt}\n` : ""}${moodboardAntiRepetition}
+${prompt ? `Specific direction: ${prompt}\n` : ""}${moodboardAntiRepetition}${tagsClarityRule}
 
 Task:
 Propose a single, compelling, psychologically vivid, uninhibited suggestion specifically for this field: "${targetLabel}".
@@ -646,7 +655,7 @@ function getSmartFallback(task?: string, fieldName?: string, character?: any): s
       case 'age':
         return '30';
       case 'tags':
-        return 'High Power, Conflicted, Avoidant, Sensual, Dual Control';
+        return 'Boundary tester, Emotionally guarded, Control-oriented, Slow to trust, Direct communicator';
       case 'signatureScent':
         return 'Smoky cedarwood, black pepper, warm amber, and crisp linen.';
       case 'styleAesthetic':
@@ -781,7 +790,7 @@ function getSmartFallback(task?: string, fieldName?: string, character?: any): s
       age: 32,
       gender: character?.gender || (isFemale ? 'Female' : isMale ? 'Male' : 'Non-Binary'),
       pronouns: character?.pronouns || (isFemale ? 'she/her' : isMale ? 'he/him' : 'they/them'),
-      tags: ['Conflicted', 'High Power', 'Avoidant', 'Sensual', 'Dual Control'],
+      tags: ['Boundary tester', 'Emotionally guarded', 'Control-oriented', 'Slow to trust', 'High self-control'],
       architectureType: character?.architectureType || 'conflicted',
       primaryArchetype: 'avoidant_defender'
     });

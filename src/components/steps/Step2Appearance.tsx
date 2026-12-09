@@ -106,7 +106,7 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
     'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg p-3.5 text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 leading-relaxed transition-colors';
 
   const inputClass =
-    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 transition-colors';
+    'w-full bg-white dark:bg-zinc-900/70 border border-zinc-200 dark:border-zinc-800 rounded-lg px-3.5 py-2.5 text-xs leading-normal text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-600 focus:outline-none focus:border-zinc-950 dark:focus:border-zinc-300 transition-colors';
 
   return (
     <div className="space-y-10 animate-fadeIn">
@@ -146,13 +146,13 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
         </div>
       )}
 
-      {/* Compact Visual Anchor Bar */}
-      <section className="flex flex-col sm:flex-row items-start sm:items-center gap-5 p-5 rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
+      {/* Portrait & Visual Anchor */}
+      <section className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-5 sm:p-6 rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
           title="Upload portrait image"
-          className="relative w-24 h-24 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center shrink-0 cursor-pointer group"
+          className="relative w-44 h-44 sm:w-48 sm:h-48 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center shrink-0 cursor-pointer group"
         >
           {character.avatarUrl ? (
             <img
@@ -162,12 +162,12 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
               referrerPolicy="no-referrer"
             />
           ) : (
-            <span className="font-display text-xl font-semibold text-zinc-400 dark:text-zinc-600">
+            <span className="font-display text-3xl font-semibold text-zinc-400 dark:text-zinc-600">
               {initials}
             </span>
           )}
           <div className="absolute inset-0 bg-zinc-950/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-            <Upload className="w-4 h-4 text-white" />
+            <Upload className="w-5 h-5 text-white" />
           </div>
         </button>
 
@@ -179,17 +179,17 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
           className="hidden"
         />
 
-        <div className="flex-1 w-full space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex-1 w-full min-w-0 space-y-3.5">
+          <div className="space-y-2.5">
             <div>
-              <h2 className="font-display text-sm font-semibold text-zinc-950 dark:text-zinc-100">
+              <h2 className="font-display text-base font-semibold text-zinc-950 dark:text-zinc-100">
                 Portrait &amp; Visual Anchor
               </h2>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                 Upload a reference portrait or generate one directly from your character description.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
@@ -203,7 +203,7 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
                 type="button"
                 onClick={handleGenerateAvatar}
                 disabled={generatingAvatar}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-zinc-950 hover:bg-rose-600 dark:bg-zinc-100 dark:hover:bg-rose-500 text-white dark:text-zinc-950 dark:hover:text-white text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50"
               >
                 {generatingAvatar ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -226,7 +226,7 @@ export const Step2Appearance: React.FC<Step2Props> = ({ character, onChange }) =
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          <div className="space-y-2.5">
             <input
               type="text"
               value={avatarPrompt}

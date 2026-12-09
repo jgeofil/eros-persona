@@ -387,6 +387,7 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
               currentValue={character.tags.join(', ')}
               character={character}
               step={1}
+              context="4 to 6 plainspoken, concrete 1–3 word behavioral or personality tags with obvious meaning (e.g. 'Boundary tester', 'Emotionally guarded', 'Slow to trust', 'Direct communicator'). Avoid dramatic, poetic, or buzzwordy phrases."
               onApply={(val) => {
                 const items = val.split(',').map((t) => t.trim()).filter(Boolean);
                 onChange({ tags: items });
@@ -401,7 +402,7 @@ export const Step1Architecture: React.FC<Step1Props> = ({ character, onChange })
                 tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean),
               })
             }
-            placeholder="Conflicted, High Power, Avoidant, Dual Control"
+            placeholder="Boundary tester, Emotionally guarded, Control-oriented, Slow to trust"
             className={inputClass}
           />
         </div>
